@@ -1,0 +1,205 @@
+---
+import Icon from '../components/Icon.astro';
+import Layout from '../layouts/Layout.astro';
+import EmployeeModal from '../components/EmployeeModal.astro';
+import PayrollModal from '../components/PayrollModal.astro';
+import { getPayrollPage, getPeriods } from '../lib/queries';
+import { formatRupiah, formatRupiahShort } from '../lib/money';
+import { formatDateShort } from '../lib/ui';
+import { PERIOD_COOKIE, periodCookieOptions, resolvePeriod } from '../lib/period';
+
+export const prerender = false;
+
+const periods = await getPeriods();
+const params = Astro.url.searchParams;
+const requestedPeriod = params.get('period');
+const period = resolvePeriod(requestedPeriod, Astro.cookies.get(PERIOD_COOKIE)?.value, periods);
+if (requestedPeriod === period) {
+  Astro.cookies.set(PERIOD_COOKIE, period, periodCookieOptions(Astro.url));
+}
+const payroll = await getPayrollPage(period);
+const activeEmployees = payroll.employees.filter((e) => e.isActive);
+---
+
+<Layout
+  title="Gaji Karyawan"
+  subtitle="Hitung pokok + tunjangan − potongan tanpa komisi, lalu cairkan payroll."
+  period={period}
+  periods={periods}
+  active="gaji"
+  accent="Karyawan"
+>
+  <div slot="actions" class="flex flex-wrap items-center gap-gutter-sm lg:hidden">
+    <button type="button" data-open-employee class="glass-button--secondary">
+      <Icon name="person_add" class="text-title-md" aria-hidden="true" />
+      <span class="whitespace-nowrap">Karyawan</span>
+    </button>
+    <button type="button" data-open-payroll class="glass-button">
+      <Icon name="check_circle" class="text-title-md" aria-hidden="true" />
+      <span class="whitespace-nowrap">Buat Payroll</span>
+    </button>
+  </div>
+
+  <div class="flex flex-col gap-gutter-sm lg:gap-gutter-lg">
+    <section class="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm lg:gap-gutter-md items-stretch">
+      <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+        <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="glass-chip glass-chip--primary w-6 h-6 lg:w-8 lg:h-8">
+              <Icon name="payments" class="text-body-md lg:text-title-md" aria-hidden="true" />
+            </span>
+            <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface leading-tight">Total Gaji Bersih</h2>
+          </div>
+          <span class="glass-badge glass-badge--neutral">{payroll.runs.filter((r) => r.status === 'draft').length} draft</span>
+        </header>
+        <p class="font-headline text-headline-md lg:text-headline-lg text-light-on-surface tabular-nums whitespace-nowrap">{formatRupiahShort(payroll.total)}</p>
+        <p class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant tabular-nums">{formatRupiah(payroll.total)} · {payroll.staff} staf</p>
+      </article>
+
+      <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+        <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="glass-chip glass-chip--secondary w-6 h-6 lg:w-8 lg:h-8">
+              <Icon name="groups" class="text-body-md lg:text-title-md" aria-hidden="true" />
+            </span>
+            <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface leading-tight">Karyawan Aktif</h2>
+          </div>
+          <span class="glass-badge">Aktif</span>
+        </header>
+        <p class="font-headline text-headline-md lg:text-headline-lg text-light-on-surface tabular-nums">{activeEmployees.length}</p>
+        <p class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant">Tanpa komisi penjualan</p>
+      </article>
+
+      <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+        <header class="flex items-center gap-gutter-sm min-w-0">
+          <span class="glass-chip glass-chip--tertiary w-6 h-6 lg:w-8 lg:h-8">
+            <Icon name="payments" class="text-body-md lg:text-title-md" aria-hidden="true" />
+          </span>
+          <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface truncate">Hitung &amp; Cairkan Gaji</h2>
+        </header>
+        <p class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant">Pokok + tunjangan − potongan. Draft dapat dikoreksi.</p>
+        <footer class="hidden lg:flex flex-wrap gap-gutter-sm pt-gutter-sm border-t border-white/70">
+          <button type="button" data-open-employee class="glass-button--secondary"><Icon name="person_add" class="text-title-md" />Karyawan</button>
+          <button type="button" data-open-payroll class="glass-button"><Icon name="check_circle" class="text-title-md" />Buat Payroll</button>
+        </footer>
+      </article>
+    </section>
+
+    <section class="liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+      <div class="flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-sm text-light-on-surface-variant tracking-wider uppercase">Tim</span>
+        <h2 class="font-title text-title-md lg:text-title-lg text-light-on-surface">Daftar Karyawan</h2>
+      </div>
+      <div class="hidden md:block w-full overflow-x-auto liquid-pill rounded-lg">
+        <table class="data-table w-max min-w-full text-left border-collapse">
+          <thead>
+            <tr><th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Nama &amp; Jabatan</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">Pokok</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">Tunjangan</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">Jumlah</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Status</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Aksi</th></tr>
+          </thead>
+          <tbody>
+            {payroll.employees.length ? payroll.employees.map((employee) => (
+              <tr class="hover:bg-white/50 transition-colors duration-state-change">
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm font-body text-body-md">{[employee.name, employee.role].filter(Boolean).join(' · ')}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-body text-mono-md">{formatRupiah(Number(employee.baseSalary))}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-body text-mono-md">{formatRupiah(Number(employee.allowance))}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-body text-mono-md">{Number(employee.headcount)}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm"><span class={`inline-flex items-center px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm ${employee.isActive ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-high text-light-on-surface-variant'}`}>{employee.isActive ? 'Aktif' : 'Nonaktif'}</span></td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm"><button type="button" data-employee-id={String(employee.id)} class="px-gutter-sm py-gutter-xs liquid-pill rounded-full font-label text-label-md">Ubah</button></td>
+              </tr>
+            )) : (
+              <tr><td colspan="6" class="whitespace-nowrap px-gutter-md py-gutter-lg text-center font-body text-body-md text-light-on-surface-variant">Belum ada karyawan.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="md:hidden flex flex-col gap-gutter-sm">
+        {payroll.employees.length ? payroll.employees.map((employee) => (
+          <article class="liquid-glass rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-body-md text-light-on-surface truncate" title={String([employee.name, employee.role].filter(Boolean).join(' · ') ?? '')}>{[employee.name, employee.role].filter(Boolean).join(' · ')}</span>
+              <span class={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm shrink-0 ${employee.isActive ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-high text-light-on-surface-variant'}`}>{employee.isActive ? 'Aktif' : 'Nonaktif'}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-gutter-xs">
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Pokok</span>
+                <span class="font-body text-mono-sm text-light-on-surface tabular-nums truncate">{formatRupiah(Number(employee.baseSalary))}</span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Tunjangan</span>
+                <span class="font-body text-mono-sm text-light-on-surface tabular-nums truncate">{formatRupiah(Number(employee.allowance))}</span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Jumlah</span>
+                <span class="font-body text-mono-sm text-light-on-surface tabular-nums truncate">{Number(employee.headcount)}</span>
+              </div>
+            </div>
+            <div class="pt-gutter-xs border-t border-white/70 flex justify-end">
+              <button type="button" data-employee-id={String(employee.id)} class="px-gutter-sm py-gutter-xs liquid-pill rounded-full font-label text-label-md">Ubah</button>
+            </div>
+          </article>
+        )) : (
+          <p class="liquid-pill rounded-md p-gutter-md text-center font-body text-body-md text-light-on-surface-variant">Belum ada karyawan.</p>
+        )}
+      </div>
+    </section>
+
+    <section class="liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+      <div class="flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-sm text-light-on-surface-variant tracking-wider uppercase">Penggajian</span>
+        <h2 class="font-title text-title-md lg:text-title-lg text-light-on-surface">Riwayat Payroll {period}</h2>
+      </div>
+      <div class="hidden md:block w-full overflow-x-auto liquid-pill rounded-lg">
+        <table class="data-table w-max min-w-full text-left border-collapse">
+          <thead>
+            <tr><th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">ID</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Transfer</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">Total</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Status</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Aksi</th></tr>
+          </thead>
+          <tbody>
+            {payroll.runs.length ? payroll.runs.map((run) => (
+              <tr class="hover:bg-white/50 transition-colors duration-state-change">
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm font-body text-mono-md">PAYROLL-{String(run.id)}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm font-body text-body-md">{formatDateShort(String(run.transferDate))}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-body text-mono-md">{formatRupiah(Number(run.total))}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm"><span class={`inline-flex items-center px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm ${String(run.status) === 'dicairkan' ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-high text-light-primary'}`}>{String(run.status) === 'dicairkan' ? 'Dicairkan' : 'Draft'}</span></td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm">
+                  {String(run.status) === 'draft'
+                    ? <button type="button" data-payroll-paid={String(run.id)} class="glass-button glass-button--compact">Cairkan</button>
+                    : <span class="font-body text-body-md text-light-on-surface-variant">Dicairkan {formatDateShort(String(run.paidAt))}</span>}
+                </td>
+              </tr>
+            )) : (
+              <tr><td colspan="5" class="whitespace-nowrap px-gutter-md py-gutter-lg text-center font-body text-body-md text-light-on-surface-variant">Belum ada payroll pada periode ini.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="md:hidden flex flex-col gap-gutter-sm">
+        {payroll.runs.length ? payroll.runs.map((run) => (
+          <article class="liquid-glass rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-mono-sm text-light-on-surface tabular-nums truncate">PAYROLL-{String(run.id)}</span>
+              <span class={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm shrink-0 ${String(run.status) === 'dicairkan' ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-high text-light-primary'}`}>{String(run.status) === 'dicairkan' ? 'Dicairkan' : 'Draft'}</span>
+            </div>
+            <div class="flex items-end justify-between gap-gutter-sm">
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Transfer {formatDateShort(String(run.transferDate))}</span>
+                <span class="font-body text-mono-sm text-light-on-surface tabular-nums truncate">{formatRupiah(Number(run.total))}</span>
+              </div>
+              {String(run.status) === 'draft'
+                ? <button type="button" data-payroll-paid={String(run.id)} class="glass-button glass-button--compact shrink-0">Cairkan</button>
+                : <span class="font-body text-label-sm text-light-on-surface-variant shrink-0">Dicairkan {formatDateShort(String(run.paidAt))}</span>}
+            </div>
+          </article>
+        )) : (
+          <p class="liquid-pill rounded-md p-gutter-md text-center font-body text-body-md text-light-on-surface-variant">Belum ada payroll pada periode ini.</p>
+        )}
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<EmployeeModal />
+<PayrollModal employees={payroll.employees.map((e) => ({
+  id: e.id, name: e.name, role: e.role,
+  base_salary: e.baseSalary, allowance: e.allowance, headcount: e.headcount,
+}))} period={period} />

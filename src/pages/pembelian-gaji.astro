@@ -1,0 +1,12 @@
+---
+export const prerender = false;
+
+const params = Astro.url.searchParams;
+const period = params.get('period');
+const target = params.get('tab') === 'gaji' ? '/gaji-karyawan' : '/pembelian';
+const search = new URLSearchParams();
+if (period) search.set('period', period);
+const query = search.toString();
+
+return Astro.redirect(query ? `${target}?${query}` : target, 302);
+---

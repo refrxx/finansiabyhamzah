@@ -1,0 +1,217 @@
+---
+import Icon from '../components/Icon.astro';
+import Layout from '../layouts/Layout.astro';
+import { computePl, getPeriods } from '../lib/queries';
+import { formatDeltaSigned, formatPercent, formatRupiah, formatRupiahShort, formatRupiahSigned } from '../lib/money';
+import { formatDateShort } from '../lib/ui';
+import { periodLabel, shiftPeriod, periodRange } from '../lib/date';
+import { PERIOD_COOKIE, periodCookieOptions, resolvePeriod } from '../lib/period';
+
+export const prerender = false;
+
+const periods = await getPeriods();
+const requestedPeriod = Astro.url.searchParams.get('period');
+const period = resolvePeriod(requestedPeriod, Astro.cookies.get(PERIOD_COOKIE)?.value, periods);
+if (requestedPeriod === period) {
+  Astro.cookies.set(PERIOD_COOKIE, period, periodCookieOptions(Astro.url));
+}
+const previous = shiftPeriod(period, -1);
+const report = await computePl(period);
+const { from, to } = periodRange(period);
+const margin = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(report.metrics.margin);
+const revenueRow = report.rows.find((r) => r.label === 'Total Pendapatan Usaha');
+const profitRow = report.rows.find((r) => r.label === 'LABA BERSIH USAHA');
+const revenueDelta = formatDeltaSigned(Number(revenueRow?.current ?? 0), Number(revenueRow?.previous ?? 0));
+const profitDelta = formatDeltaSigned(Number(profitRow?.current ?? 0), Number(profitRow?.previous ?? 0));
+const costRatio = report.metrics.revenue
+  ? formatPercent(((report.metrics.hpp + report.metrics.totalOpex) / report.metrics.revenue) * 100)
+  : '–';
+---
+
+<Layout
+  title="Laporan Laba Rugi"
+  subtitle="Ringkasan pendapatan bersih, HPP pembelian, beban gaji, dan margin laba."
+  period={period}
+  periods={periods}
+  active="laba-rugi"
+  accent="Laba Rugi"
+>
+  <a slot="actions" href={`/api/export/pl-pdf?period=${period}`} class="glass-button">
+    <Icon name="picture_as_pdf" class="text-title-md" aria-hidden="true" />
+    <span class="whitespace-nowrap">Ekspor PDF</span>
+  </a>
+  <a slot="actions" href={`/api/export?kind=pl&period=${period}`} class="glass-button--secondary">
+    <Icon name="download" class="text-title-md" aria-hidden="true" />
+    <span class="whitespace-nowrap">Ekspor CSV</span>
+  </a>
+
+  <section class="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm lg:gap-gutter-md items-stretch">
+    <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+      <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="glass-chip glass-chip--primary w-6 h-6 lg:w-8 lg:h-8">
+            <Icon name="account_balance_wallet" class="text-body-md lg:text-title-md" aria-hidden="true" />
+          </span>
+          <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface leading-tight">Pendapatan Usaha</h2>
+        </div>
+        <span class="glass-badge">{revenueDelta}</span>
+      </header>
+      <p class="font-headline text-headline-md lg:text-headline-lg text-light-on-surface tabular-nums whitespace-nowrap">{formatRupiahShort(report.metrics.revenue)}</p>
+      <p class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant tabular-nums">Setelah refund &amp; voucher · {formatRupiah(report.metrics.revenue)}</p>
+    </article>
+
+    <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+      <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="glass-chip glass-chip--error w-6 h-6 lg:w-8 lg:h-8">
+            <Icon name="receipt" class="text-body-md lg:text-title-md" aria-hidden="true" />
+          </span>
+          <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface leading-tight">Total HPP &amp; Beban</h2>
+        </div>
+        <span class="glass-badge glass-badge--neutral">{costRatio}</span>
+      </header>
+      <p class="font-headline text-headline-md lg:text-headline-lg text-light-error tabular-nums whitespace-nowrap">{formatRupiahShort(report.metrics.hpp + report.metrics.totalOpex)}</p>
+      <p class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant tabular-nums">HPP {formatRupiah(report.metrics.hpp)} + Beban {formatRupiah(report.metrics.totalOpex)}</p>
+    </article>
+
+    <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+      <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="glass-chip glass-chip--secondary w-6 h-6 lg:w-8 lg:h-8">
+            <Icon name="verified" class="text-body-md lg:text-title-md" aria-hidden="true" />
+          </span>
+          <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface leading-tight">Laba Bersih Usaha</h2>
+        </div>
+        <span class="glass-badge">{formatPercent(report.metrics.margin)}</span>
+      </header>
+      <p class="font-headline text-headline-md lg:text-headline-lg text-light-secondary tabular-nums whitespace-nowrap">{formatRupiahShort(report.metrics.netProfit)}</p>
+      <p class="font-body text-label-sm lg:text-body-md text-light-secondary tabular-nums">Net Profit Margin {formatPercent(report.metrics.margin)} · {profitDelta} vs lalu</p>
+    </article>
+  </section>
+
+  {(report.metrics.unfinalizedOrders > 0 || !report.metrics.hppRecorded) && (
+    <div class="flex flex-wrap gap-gutter-sm">
+      {report.metrics.unfinalizedOrders > 0 && (
+        <span class="glass-badge glass-badge--neutral">
+          <Icon name="schedule" class="text-title-md" aria-hidden="true" />
+          Belum final · {report.metrics.unfinalizedOrders} order estimasi · cair terakhir {formatDateShort(report.metrics.lastReleasedAt)}
+        </span>
+      )}
+      {!report.metrics.hppRecorded && (
+        <span class="glass-badge glass-badge--error">HPP belum tercatat</span>
+      )}
+    </div>
+  )}
+
+  <section class="liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-sm text-light-on-surface-variant tracking-wider uppercase">Rincian Akun</span>
+        <h2 class="font-title text-title-lg text-light-on-surface">Rincian Laba Rugi ({formatDateShort(from)} – {formatDateShort(to)})</h2>
+      </div>
+      <span class="font-label text-label-md text-light-primary">Dalam Rupiah (IDR) · vs {periodLabel(previous)}</span>
+    </header>
+
+    <div class="hidden md:block w-full overflow-x-auto liquid-pill rounded-lg">
+      <table class="data-table w-max min-w-full text-left border-collapse">
+        <thead>
+          <tr>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Pos Akun Keuangan</th>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">{periodLabel(period)}</th>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">{periodLabel(previous)}</th>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">Selisih</th>
+          </tr>
+        </thead>
+        <tbody>
+          {report.rows.map((row) => (
+            <>
+              {row.section ? (
+                <tr class="bg-white/40"><td colspan="4" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-primary">{row.label}</span></td></tr>
+              ) : (
+                <tr class:list={[
+                  row.label === 'LABA BERSIH USAHA' ? 'bg-light-secondary-container' : row.total ? 'bg-light-surface-container-low' : '',
+                ]}>
+                  <td class:list={['whitespace-nowrap px-gutter-md py-gutter-sm', !row.total && 'pl-gutter-xl']}>
+                    {row.expandable ? (
+                      <details class="group">
+                        <summary class="cursor-pointer font-body text-body-md text-light-on-surface">
+                          {row.label} <span class="font-label text-label-sm text-light-primary">(rincian)</span>
+                        </summary>
+                        {row.breakdown?.length ? (
+                          <div class="mt-gutter-sm flex flex-col gap-gutter-xs pl-gutter-md border-l-2 border-white/70">
+                            {row.breakdown.map((item) => (
+                              <div class="flex justify-between gap-gutter-md font-body text-body-md text-light-on-surface-variant">
+                                <span>{item.label}</span><span class="font-body text-mono-sm">{formatRupiahSigned(item.amount)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p class="mt-gutter-sm font-body text-body-md text-light-on-surface-variant">Belum ada rincian.</p>
+                        )}
+                      </details>
+                    ) : (
+                      <span class:list={[
+                        row.label === 'LABA BERSIH USAHA' ? 'font-title text-title-lg text-light-on-secondary-container' : row.total ? 'font-title text-title-md text-light-on-surface' : 'font-body text-body-md text-light-on-surface',
+                      ]}>{row.label}</span>
+                    )}
+                  </td>
+                  <td class={`whitespace-nowrap px-gutter-md py-gutter-sm text-right tabular-nums font-body text-mono-md ${row.label === 'LABA BERSIH USAHA' ? 'text-light-on-secondary-container font-semibold' : 'text-light-on-surface'}`}>
+                    {formatRupiahSigned(row.current)}
+                  </td>
+                  <td class={`whitespace-nowrap px-gutter-md py-gutter-sm text-right tabular-nums font-body text-mono-md ${row.label === 'LABA BERSIH USAHA' ? 'text-light-on-secondary-container' : 'text-light-on-surface-variant'}`}>
+                    {formatRupiahSigned(row.previous)}
+                  </td>
+                  <td class={`whitespace-nowrap px-gutter-md py-gutter-sm text-right tabular-nums font-body text-mono-md ${row.label === 'LABA BERSIH USAHA' ? 'text-light-on-secondary-container font-semibold' : row.previous ? 'text-light-secondary' : 'text-light-on-surface-variant'}`}>
+                    {formatDeltaSigned(row.current, row.previous)}
+                  </td>
+                </tr>
+              )}
+            </>
+          ))}
+          {!report.metrics.hppRecorded && (
+            <tr class="bg-white/40">
+              <td colspan="4" class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-error-container">HPP belum tercatat · isi HPP di Master HPP agar laba kotor akurat.</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="md:hidden flex flex-col gap-gutter-sm">
+      {report.rows.map((row) => row.section ? (
+        <p class="font-label text-label-sm text-light-primary uppercase tracking-wider pt-gutter-xs">{row.label}</p>
+      ) : (
+        <article class:list={['liquid-glass rounded-md p-gutter-md flex flex-col gap-gutter-sm', row.label === 'LABA BERSIH USAHA' && 'bg-light-secondary-container']}>
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <span class:list={['font-body text-body-md text-light-on-surface', row.label === 'LABA BERSIH USAHA' && 'font-title text-title-md']}>{row.label}</span>
+            <span class:list={[
+              'font-body text-mono-sm tabular-nums shrink-0',
+              row.label === 'LABA BERSIH USAHA' ? 'text-light-secondary' : 'text-light-on-surface',
+            ]}>{formatRupiahSigned(row.current)}</span>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-sm font-body text-label-sm text-light-on-surface-variant tabular-nums">
+            <span>{periodLabel(previous)}: {formatRupiahSigned(row.previous)}</span>
+            <span>{formatDeltaSigned(row.current, row.previous)}</span>
+          </div>
+          {row.expandable && (
+            <details class="font-body text-label-md text-light-on-surface-variant">
+              <summary class="cursor-pointer text-light-primary">Rincian</summary>
+              {row.breakdown?.length ? row.breakdown.map((item) => (
+                <div class="flex justify-between gap-gutter-md">
+                  <span>{item.label}</span><span class="font-body text-mono-sm">{formatRupiahSigned(item.amount)}</span>
+                </div>
+              )) : <p>Belum ada rincian.</p>}
+            </details>
+          )}
+        </article>
+      ))}
+      {!report.metrics.hppRecorded && (
+        <p class="liquid-pill rounded-md p-gutter-sm font-label text-label-md text-light-on-error-container">HPP belum tercatat · isi HPP di Master HPP agar laba kotor akurat.</p>
+      )}
+    </div>
+
+    <p class="font-body text-body-md text-light-on-surface-variant">
+      Margin bersih: {margin}% · Gross profit: {formatRupiah(report.metrics.grossProfit)} · Total beban: {formatRupiah(report.metrics.totalOpex)}
+    </p>
+  </section>
+</Layout>

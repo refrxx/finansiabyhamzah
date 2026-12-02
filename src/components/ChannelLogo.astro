@@ -1,0 +1,27 @@
+---
+type Channel = 'shopee' | 'lazada' | 'web' | 'whatsapp';
+
+interface Props {
+  channel: Channel;
+  class?: string;
+  size?: number;
+}
+
+const { channel, class: className = '', size = 32 } = Astro.props;
+const labels: Record<Channel, string> = {
+  shopee: 'Shopee',
+  lazada: 'Lazada',
+  web: 'Web',
+  whatsapp: 'WhatsApp',
+};
+---
+
+<img
+  src={`/img/logo/${channel}.png`}
+  alt={labels[channel]}
+  width={size}
+  height={size}
+  loading="lazy"
+  decoding="async"
+  class={className}
+/>

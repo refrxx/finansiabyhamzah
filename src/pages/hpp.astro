@@ -1,0 +1,741 @@
+---
+import Icon from '../components/Icon.astro';
+import Layout from '../layouts/Layout.astro';
+import HppModal from '../components/HppModal.astro';
+import { getHppProducts, getPeriods } from '../lib/queries';
+import { formatDateShort } from '../lib/ui';
+import { formatRupiah } from '../lib/money';
+import {
+  filterHppProducts,
+  normalizeHppFilter,
+  normalizeHppSort,
+  sortHppProducts,
+  type HppRecord,
+  type HppSortKey,
+} from '../lib/hpp-bulk';
+import { PERIOD_COOKIE, periodCookieOptions, resolvePeriod } from '../lib/period';
+
+export const prerender = false;
+
+const periods = await getPeriods();
+const requestedPeriod = Astro.url.searchParams.get('period');
+const period = resolvePeriod(requestedPeriod, Astro.cookies.get(PERIOD_COOKIE)?.value, periods);
+if (requestedPeriod === period) {
+  Astro.cookies.set(PERIOD_COOKIE, period, periodCookieOptions(Astro.url));
+}
+
+const params = Astro.url.searchParams;
+const filter = normalizeHppFilter({
+  q: params.get('q') ?? '',
+  v1: params.get('v1') ?? '',
+  v2: params.get('v2') ?? '',
+  status: params.get('status') ?? '',
+  source: params.get('source') ?? '',
+});
+const sort = normalizeHppSort({ key: params.get('sort') ?? '', dir: params.get('dir') ?? '' });
+const requestedPage = Number.parseInt(params.get('page') ?? '1', 10);
+
+const allProducts: HppRecord[] = await getHppProducts();
+const filtered = sortHppProducts(filterHppProducts(allProducts, filter), sort);
+const filled = allProducts.filter((product) => product.hpp > 0).length;
+const missing = allProducts.length - filled;
+const units = allProducts.reduce((sum, product) => sum + product.units, 0);
+const pageSize = 50;
+const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+const currentPage = Math.min(Math.max(1, Number.isFinite(requestedPage) ? requestedPage : 1), pageCount);
+const rows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+const sourceLabel: Record<string, string> = { import: 'Impor', manual: 'Manual', sale: 'Penjualan' };
+const uniqueOptions = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id-ID'));
+const variant1Options = uniqueOptions(allProducts.map((product) => product.variant1));
+const variant2Options = uniqueOptions(allProducts.map((product) => product.variant2));
+const filteredKeys = filtered.map((product) => product.productKey);
+
+function urlFor(overrides: Record<string, string | number | undefined>): string {
+  const next = new URL(Astro.url);
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value === undefined || value === '') next.searchParams.delete(key);
+    else next.searchParams.set(key, String(value));
+  }
+  next.searchParams.set('period', period);
+  return `${next.pathname}${next.search}`;
+}
+
+function sortUrl(key: HppSortKey): string {
+  const dir = sort.key === key && sort.dir === 'asc' ? 'desc' : 'asc';
+  return urlFor({ sort: key, dir, page: undefined });
+}
+
+function sortMark(key: HppSortKey): string {
+  if (sort.key !== key) return '↕';
+  return sort.dir === 'asc' ? '↑' : '↓';
+}
+
+const resetUrl = urlFor({
+  q: undefined, v1: undefined, v2: undefined, status: undefined,
+  source: undefined, sort: undefined, dir: undefined, page: undefined,
+});
+
+function editPayload(product: HppRecord): string {
+  return JSON.stringify({
+    name: product.name,
+    variantRaw: product.variantRaw,
+    variant1: product.variant1,
+    variant2: product.variant2,
+    hpp: product.hpp,
+  });
+}
+
+function jsonScript(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}
+---
+
+<Layout
+  title="Master HPP Produk"
+  subtitle="Satu harga pokok per nama produk dan varian. Dipakai otomatis saat catat penjualan dan hitung laba kotor."
+  period={period}
+  periods={periods}
+  active="hpp"
+  kicker={`MASTER DATA · ${period.toUpperCase()}`}
+  accent="HPP Produk"
+>
+  <section aria-label="Ringkasan master HPP" class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm lg:gap-gutter-md items-stretch">
+    <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm">
+      <span class="font-title text-label-md lg:text-title-md text-light-on-surface">Total Produk</span>
+      <p class="font-headline text-headline-md text-light-on-surface tabular-nums">{allProducts.length}</p>
+      <p class="font-body text-label-sm text-light-on-surface-variant">Termasuk varian berbeda</p>
+    </article>
+    <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm">
+      <span class="font-title text-label-md lg:text-title-md text-light-on-surface">HPP Terisi</span>
+      <p class="font-headline text-headline-md text-light-secondary tabular-nums">{filled}</p>
+      <p class="font-body text-label-sm text-light-on-surface-variant tabular-nums">{allProducts.length ? Math.round((filled / allProducts.length) * 100) : 0}% dari master</p>
+    </article>
+    <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm">
+      <span class="font-title text-label-md lg:text-title-md text-light-on-surface">Belum Diisi</span>
+      <p class="font-headline text-headline-md text-light-error tabular-nums">{missing}</p>
+      <p class="font-body text-label-sm text-light-error">Perlu diisi di Master HPP</p>
+    </article>
+    <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm">
+      <span class="font-title text-label-md lg:text-title-md text-light-on-surface">Unit Tercatat</span>
+      <p class="font-headline text-headline-md text-light-on-surface tabular-nums">{units}</p>
+      <p class="font-body text-label-sm text-light-on-surface-variant">Dari item pesanan</p>
+    </article>
+  </section>
+
+  {
+    missing > 0 && (
+      <div class="flex flex-wrap items-center gap-gutter-sm glass-badge glass-badge--error">
+        <Icon name="info" class="text-title-md" aria-hidden="true" />
+        {missing} produk belum punya HPP. Isi agar laba kotor memakai nilai terbaru.
+      </div>
+    )
+  }
+
+  <section class="liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+    <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant tracking-wider uppercase">Daftar Produk</span>
+        <h2 class="font-title text-title-lg text-light-on-surface">Harga Pokok per Produk</h2>
+      </div>
+      <button type="button" data-hpp-bulk-open class="glass-button hidden lg:inline-flex">
+        <Icon name="edit_note" class="text-title-md" aria-hidden="true" />
+        <span class="whitespace-nowrap">Edit Massal</span>
+      </button>
+    </header>
+
+    <form id="hpp-filter-form" method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-gutter-sm" aria-label="Filter produk HPP">
+      <input type="hidden" name="period" value={period} />
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Cari</span>
+        <input name="q" class="field" value={filter.q} placeholder="Cari produk atau varian…" autocomplete="off" />
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Varian 1</span>
+        <select name="v1" class="field">
+          <option value="">Varian 1: Semua</option>
+          {variant1Options.map((value) => <option value={value} selected={filter.v1 === value}>{value}</option>)}
+        </select>
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Varian 2</span>
+        <select name="v2" class="field">
+          <option value="">Varian 2: Semua</option>
+          {variant2Options.map((value) => <option value={value} selected={filter.v2 === value}>{value}</option>)}
+        </select>
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Status HPP</span>
+        <select name="status" class="field">
+          <option value="" selected={filter.status === ''}>Semua</option>
+          <option value="no" selected={filter.status === 'no'}>Belum diisi</option>
+          <option value="ok" selected={filter.status === 'ok'}>Sudah diisi</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Sumber</span>
+        <select name="source" class="field">
+          <option value="" selected={filter.source === ''}>Semua</option>
+          <option value="import" selected={filter.source === 'import'}>Impor</option>
+          <option value="manual" selected={filter.source === 'manual'}>Manual</option>
+        </select>
+      </label>
+      <a href={resetUrl} class="glass-button--secondary justify-center self-end">Reset filter</a>
+    </form>
+
+    <div class="flex flex-wrap items-center justify-between gap-gutter-sm font-body text-label-md text-light-on-surface-variant">
+      <p aria-live="polite">Menampilkan <span class="font-title text-light-on-surface">{filtered.length}</span> dari <span class="font-title text-light-on-surface">{allProducts.length}</span> produk</p>
+      <p>Klik judul kolom untuk mengurutkan</p>
+    </div>
+
+    <div id="hpp-selection-banner" class="hidden flex-wrap items-center gap-gutter-md liquid-pill rounded-md px-gutter-md py-gutter-sm font-body text-label-md text-light-primary">
+      <span id="hpp-selection-count" class="font-title text-title-md"></span>
+      <button type="button" id="hpp-select-all-filter" class="underline font-title">Pilih semua <span id="hpp-filter-count">{filtered.length}</span> hasil filter</button>
+      <span aria-hidden="true" class="mx-gutter-sm">·</span>
+      <button type="button" id="hpp-clear-selection" class="underline font-title">Hapus pilihan</button>
+    </div>
+
+    <p id="hpp-bulk-error" class="hidden font-body text-label-md text-light-error" aria-live="polite"></p>
+
+    <div class="hidden md:block w-full max-h-[70vh] overflow-auto liquid-pill rounded-lg">
+      <table class="data-table hpp-table w-full min-w-[1000px] text-left border-collapse">
+        <colgroup>
+          <col style="width:4%" />
+          <col style="width:26%" />
+          <col style="width:13%" />
+          <col style="width:13%" />
+          <col style="width:13%" />
+          <col style="width:6%" />
+          <col style="width:7%" />
+          <col style="width:10%" />
+          <col style="width:8%" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="px-gutter-xs py-gutter-sm">
+              <input type="checkbox" id="hpp-select-all" class="field" aria-label="Pilih semua hasil filter" />
+            </th>
+            <th class="px-gutter-lg py-gutter-sm">
+              <a href={sortUrl('name')} class="inline-flex items-center gap-gutter-xs hover:text-light-primary">Produk <span aria-hidden="true">{sortMark('name')}</span></a>
+            </th>
+            <th class="px-gutter-lg py-gutter-sm">Varian 1</th>
+            <th class="px-gutter-lg py-gutter-sm">Varian 2</th>
+            <th class="px-gutter-lg py-gutter-sm text-right">
+              <a href={sortUrl('hpp')} class="inline-flex items-center gap-gutter-xs hover:text-light-primary">HPP/Unit <span aria-hidden="true">{sortMark('hpp')}</span></a>
+            </th>
+            <th class="px-gutter-sm py-gutter-sm text-right">Unit</th>
+            <th class="px-gutter-sm py-gutter-sm">Sumber</th>
+            <th class="px-gutter-sm py-gutter-sm">
+              <a href={sortUrl('updatedAt')} class="inline-flex items-center gap-gutter-xs hover:text-light-primary">Diperbarui <span aria-hidden="true">{sortMark('updatedAt')}</span></a>
+            </th>
+            <th class="px-gutter-md py-gutter-sm">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length ? rows.map((product) => (
+            <tr data-hpp-row data-hpp-key={product.productKey} class="hover:bg-white/50 transition-colors duration-state-change">
+              <td class="px-gutter-xs py-gutter-sm"><input type="checkbox" class="field" data-hpp-select value={product.productKey} aria-label={`Pilih ${product.name}`} /></td>
+              <td class="px-gutter-lg py-gutter-sm align-top">
+                <span class="block w-full break-words font-body text-body-md text-light-on-surface" title={product.name} style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">{product.name}</span>
+              </td>
+              <td class="px-gutter-lg py-gutter-sm align-top break-words font-body text-body-md text-light-on-surface-variant">{product.variant1 || '–'}</td>
+              <td class="px-gutter-lg py-gutter-sm align-top break-words font-body text-body-md text-light-on-surface-variant">{product.variant2 || '–'}</td>
+              <td class="hpp-hpp-cell px-gutter-lg py-gutter-sm align-top text-right font-body text-body-md text-light-on-surface tabular-nums">
+                {product.hpp > 0 ? formatRupiah(product.hpp) : <span class="font-label text-label-md text-light-error">Belum diisi</span>}
+              </td>
+              <td class="hpp-unit-cell px-gutter-sm py-gutter-sm align-top text-right font-body text-mono-md text-light-on-surface-variant tabular-nums">{product.units}</td>
+              <td class="px-gutter-sm py-gutter-sm align-top"><span class="glass-badge glass-badge--neutral">{sourceLabel[product.source] ?? product.source}</span></td>
+              <td class="hpp-updated-cell px-gutter-sm py-gutter-sm align-top font-body text-body-md text-light-on-surface-variant">{formatDateShort(product.updatedAt)}</td>
+              <td class="px-gutter-md py-gutter-sm align-top">
+                <button type="button" data-hpp-edit={editPayload(product)} class="glass-button--secondary px-gutter-md py-gutter-xs">Ubah</button>
+              </td>
+            </tr>
+          )) : (
+            <tr><td colspan="9" class="px-gutter-md py-gutter-xl text-center font-body text-body-md text-light-on-surface-variant">Tidak ada produk yang cocok.</td></tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="md:hidden flex flex-col gap-gutter-sm">
+      {rows.length ? rows.map((product) => (
+        <article data-hpp-row data-hpp-key={product.productKey} class="liquid-glass rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <span class="font-title text-title-md text-light-on-surface break-words">{product.name}</span>
+            <input type="checkbox" class="field" data-hpp-select value={product.productKey} aria-label={`Pilih ${product.name}`} />
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-xs font-body text-label-md text-light-on-surface-variant">
+            <span><span class="font-label">Varian 1</span><br />{product.variant1 || '–'}</span>
+            <span><span class="font-label">Varian 2</span><br />{product.variant2 || '–'}</span>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-white/70">
+            <span class="font-label text-label-sm text-light-on-surface-variant">{sourceLabel[product.source] ?? product.source} · <span class="hpp-updated-cell">{formatDateShort(product.updatedAt)}</span></span>
+            <button type="button" data-hpp-edit={editPayload(product)} class="glass-button--secondary px-gutter-md py-gutter-xs">Ubah</button>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="hpp-hpp-cell font-body text-body-md text-light-on-surface tabular-nums">{product.hpp > 0 ? formatRupiah(product.hpp) : <span class="font-label text-label-md text-light-error">Belum diisi</span>}</span>
+            <span class="font-body text-label-md text-light-on-surface-variant"><span class="hpp-unit-cell tabular-nums">{product.units}</span> unit</span>
+          </div>
+        </article>
+      )) : (
+        <p class="liquid-pill rounded-md p-gutter-md text-center font-body text-body-md text-light-on-surface-variant">Tidak ada produk yang cocok.</p>
+      )}
+    </div>
+
+    {pageCount > 1 && (
+      <nav class="flex flex-wrap items-center justify-center gap-gutter-xs" aria-label="Halaman produk HPP">
+        {currentPage > 1
+          ? <a href={urlFor({ page: currentPage - 1 })} class="glass-button--secondary px-gutter-md py-gutter-xs">Sebelumnya</a>
+          : <span class="glass-badge glass-badge--neutral opacity-50 px-gutter-md py-gutter-xs">Sebelumnya</span>}
+        {Array.from({ length: pageCount }, (_, index) => index + 1).map((page) => (
+          <a
+            href={urlFor({ page })}
+            class={page === currentPage ? 'glass-button px-gutter-md py-gutter-xs' : 'glass-button--secondary px-gutter-md py-gutter-xs'}
+            aria-current={page === currentPage ? 'page' : undefined}
+          >{page}</a>
+        ))}
+        {currentPage < pageCount
+          ? <a href={urlFor({ page: currentPage + 1 })} class="glass-button--secondary px-gutter-md py-gutter-xs">Berikutnya</a>
+          : <span class="glass-badge glass-badge--neutral opacity-50 px-gutter-md py-gutter-xs">Berikutnya</span>}
+      </nav>
+    )}
+  </section>
+
+  <button type="button" id="hpp-bulk-open-mobile" data-hpp-bulk-open class="hidden fixed right-gutter-md bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 lg:hidden glass-button shadow-lg px-gutter-md py-1" aria-label="Edit massal baris terpilih">
+    <Icon name="edit_note" class="text-title-md" aria-hidden="true" />
+    <span class="whitespace-nowrap">Edit Massal (<span id="hpp-bulk-selected-count">0</span>)</span>
+  </button>
+</Layout>
+
+<HppModal />
+
+<script type="application/json" id="hpp-all-products" is:inline set:html={jsonScript(allProducts.map(({ productKey, name, variantRaw, variant1, variant2, hpp, units, unitsOverride, source, updatedAt }) => ({ productKey, name, variantRaw, variant1, variant2, hpp, units, unitsOverride, source, updatedAt })))}></script>
+<script type="application/json" id="hpp-filtered-keys" is:inline set:html={jsonScript(filteredKeys)}></script>
+<script type="application/json" id="hpp-filter-state" is:inline set:html={jsonScript(filter)}></script>
+
+<div id="modal-hpp-bulk" class="hidden fixed inset-0 z-50 bg-light-scrim/50 backdrop-blur-sm flex items-center justify-center p-gutter-md" aria-hidden="true">
+  <div class="bg-white border border-light-outline-variant/50 shadow-xl rounded-xl max-w-xl w-full p-gutter-lg flex flex-col gap-gutter-lg max-h-[92vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-gutter-md border-b border-light-outline-variant/60 pb-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 class="font-title text-title-lg text-light-on-surface">Edit Massal HPP</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant">Ubah HPP atau unit banyak baris sekaligus. Pratinjau muncul sebelum perubahan diterapkan.</p>
+      </div>
+      <button type="button" id="hpp-bulk-close" aria-label="Tutup" class="w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant shrink-0">
+        <Icon name="close" class="text-title-md" aria-hidden="true" />
+      </button>
+    </div>
+
+    <div class="flex flex-col gap-gutter-md">
+      <fieldset class="flex flex-col gap-gutter-xs">
+        <legend class="font-label text-label-md text-light-on-surface">Cakupan</legend>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+          <label class="bulk-option flex items-start gap-gutter-sm rounded-md border border-light-outline-variant/60 bg-light-surface-container-lowest p-gutter-sm font-body text-body-md text-light-on-surface">
+            <input type="radio" name="hpp-scope" value="selected" class="field mt-1" />
+            <span id="hpp-scope-selected-label">Baris terpilih (0)</span>
+          </label>
+          <label class="bulk-option flex items-start gap-gutter-sm rounded-md border border-light-outline-variant/60 bg-light-surface-container-lowest p-gutter-sm font-body text-body-md text-light-on-surface">
+            <input type="radio" name="hpp-scope" value="filter" class="field mt-1" checked />
+            <span id="hpp-scope-filter-label">Semua hasil filter (0)</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="flex flex-col gap-gutter-sm">
+        <legend class="font-label text-label-md text-light-on-surface">Bagian yang diedit</legend>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <label class="flex items-center gap-gutter-sm font-body text-body-md text-light-on-surface">
+              <input type="checkbox" id="hpp-edit-hpp" class="field" checked /> HPP/unit (Rp)
+            </label>
+            <span class="relative block">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">Rp</span>
+              <input type="number" id="hpp-value-hpp" min="0" step="1" inputmode="numeric" class="field pl-9 text-right font-mono text-mono-md tabular-nums" placeholder="45000" />
+            </span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label class="flex items-center gap-gutter-sm font-body text-body-md text-light-on-surface">
+              <input type="checkbox" id="hpp-edit-units" class="field" /> Unit
+            </label>
+            <input type="number" id="hpp-value-units" min="0" step="1" inputmode="numeric" class="field font-body text-mono-md tabular-nums" placeholder="1" />
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="flex flex-col gap-gutter-sm rounded-md border border-light-outline-variant/60 bg-light-surface-container-lowest p-gutter-md">
+        <label class="flex items-start gap-gutter-sm font-body text-body-md text-light-on-surface">
+          <input type="checkbox" id="hpp-all-variants" class="field mt-1" />
+          <span>Terapkan juga ke semua varian dari produk yang sama <small id="hpp-extra-count" class="text-light-on-surface-variant">(+0 baris ikut)</small></span>
+        </label>
+        <label class="flex items-start gap-gutter-sm font-body text-body-md text-light-on-surface">
+          <input type="checkbox" id="hpp-overwrite" class="field mt-1" />
+          <span>Timpa HPP yang sudah terisi <small class="text-light-on-surface-variant">(mati = hanya yang “Belum diisi”)</small></span>
+        </label>
+      </div>
+
+      <div id="hpp-bulk-preview" class="rounded-md border border-light-outline-variant/60 bg-light-surface-container-low p-gutter-md font-body text-body-md text-light-on-surface" aria-live="polite"></div>
+      <p id="hpp-bulk-modal-error" class="hidden font-body text-label-md text-light-error"></p>
+    </div>
+
+    <footer class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant/60">
+      <span class="font-body text-label-md text-light-on-surface-variant">Pratinjau menyesuaikan pilihan. Perubahan tersimpan setelah ditekan.</span>
+      <div class="flex items-center gap-gutter-sm">
+        <button type="button" id="hpp-bulk-cancel" class="glass-button--secondary">Batal</button>
+        <button type="button" id="hpp-bulk-apply" class="glass-button">Terapkan</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<div id="hpp-toast" class="hidden fixed bottom-24 lg:bottom-gutter-lg left-1/2 -translate-x-1/2 z-50 liquid-glass rounded-full px-gutter-lg py-gutter-sm flex items-center gap-gutter-md font-body text-body-md text-light-on-surface shadow-lg" role="status">
+  <span id="hpp-toast-text"></span>
+  <button type="button" id="hpp-toast-undo" class="font-title text-light-primary underline">Urungkan</button>
+  <button type="button" id="hpp-toast-close" class="text-light-on-surface-variant" aria-label="Tutup notifikasi"><Icon name="close" class="text-title-md" /></button>
+</div>
+
+<style>
+  .hpp-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--color-light-primary-container);
+  }
+
+  .bulk-option {
+    transition: background var(--duration-state-change) var(--ease-state-change),
+      border-color var(--duration-state-change) var(--ease-state-change);
+  }
+
+  .bulk-option:has(input:checked) {
+    border-color: var(--color-light-primary);
+    background: var(--color-light-surface-container-low);
+  }
+</style>
+
+<script>
+  import { formatDateShort } from '../lib/ui';
+  import { closeModal, hideFloating, openModal, showFloating } from '../lib/motion';
+
+  type HppRowData = {
+    productKey: string;
+    name: string;
+    variantRaw: string;
+    variant1: string;
+    variant2: string;
+    hpp: number;
+    units: number;
+    unitsOverride: number | null;
+    source: string;
+    updatedAt: string;
+  };
+
+  const readJson = <T,>(id: string, fallback: T): T => {
+    try {
+      return JSON.parse(document.getElementById(id)?.textContent ?? '') as T;
+    } catch {
+      return fallback;
+    }
+  };
+
+  const allProducts = readJson<HppRowData[]>('hpp-all-products', []);
+  const filteredKeys = readJson<string[]>('hpp-filtered-keys', []);
+  const filterState = readJson<Record<string, string>>('hpp-filter-state', {});
+  const filteredSet = new Set(filteredKeys);
+  const productMap = new Map(allProducts.map((product) => [product.productKey, product]));
+  const STORAGE_KEY = 'hf_hpp_selected';
+
+  const byId = <T extends HTMLElement>(id: string): T | null => document.getElementById(id) as T | null;
+  const filterForm = byId<HTMLFormElement>('hpp-filter-form');
+  const selectAll = byId<HTMLInputElement>('hpp-select-all');
+  const banner = byId('hpp-selection-banner');
+  const selectionCount = byId('hpp-selection-count');
+  const selectAllFiltered = byId<HTMLButtonElement>('hpp-select-all-filter');
+  const clearSelection = byId<HTMLButtonElement>('hpp-clear-selection');
+
+  let selected = new Set<string>();
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as string[];
+    selected = new Set(saved.filter((key) => filteredSet.has(key)));
+  } catch {
+    selected = new Set();
+  }
+
+  function persistSelection() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...selected]));
+  }
+
+  function refreshSelection(animate = true) {
+    document.querySelectorAll<HTMLInputElement>('[data-hpp-select]').forEach((box) => {
+      box.checked = selected.has(box.value);
+      const row = box.closest<HTMLElement>('[data-hpp-row]');
+      row?.classList.toggle('bg-[color-mix(in_srgb,var(--color-light-primary)_12%,transparent)]', box.checked);
+    });
+    if (selectAll) {
+      const total = filteredKeys.length;
+      const chosen = filteredKeys.filter((key) => selected.has(key)).length;
+      selectAll.checked = total > 0 && chosen === total;
+      selectAll.indeterminate = chosen > 0 && chosen < total;
+    }
+    banner?.classList.toggle('hidden', selected.size === 0);
+    if (selectionCount) selectionCount.textContent = `${selected.size} baris dipilih.`;
+    selectAllFiltered?.classList.toggle('hidden', selected.size >= filteredKeys.length);
+    const bulkMobile = byId<HTMLButtonElement>('hpp-bulk-open-mobile');
+    const bulkMobileCount = byId('hpp-bulk-selected-count');
+    if (bulkMobileCount) bulkMobileCount.textContent = String(selected.size);
+    if (selected.size > 0) showFloating(bulkMobile, bulkMobileCount, animate);
+    else hideFloating(bulkMobile, bulkMobileCount, animate);
+  }
+
+  document.addEventListener('change', (event) => {
+    const target = event.target as HTMLInputElement;
+    if (target.matches('[data-hpp-select]')) {
+      if (target.checked) selected.add(target.value);
+      else selected.delete(target.value);
+      persistSelection();
+      refreshSelection();
+    }
+  });
+
+  selectAll?.addEventListener('change', () => {
+    for (const key of filteredKeys) {
+      if (selectAll.checked) selected.add(key);
+      else selected.delete(key);
+    }
+    persistSelection();
+    refreshSelection();
+  });
+
+  selectAllFiltered?.addEventListener('click', () => {
+    for (const key of filteredKeys) selected.add(key);
+    persistSelection();
+    refreshSelection();
+  });
+
+  clearSelection?.addEventListener('click', () => {
+    selected.clear();
+    persistSelection();
+    refreshSelection();
+  });
+
+  if (filterForm) {
+    filterForm.querySelectorAll('select').forEach((node) => {
+      (node as HTMLSelectElement).addEventListener('change', () => filterForm.requestSubmit());
+    });
+    const search = filterForm.elements.namedItem('q') as HTMLInputElement | null;
+    let debounce: ReturnType<typeof setTimeout> | undefined;
+    search?.addEventListener('input', () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => filterForm.requestSubmit(), 400);
+    });
+  }
+
+  const bulkModal = byId('modal-hpp-bulk');
+  const bulkOpens = [...document.querySelectorAll<HTMLButtonElement>('[data-hpp-bulk-open]')];
+  const bulkClose = byId('hpp-bulk-close');
+  const bulkCancel = byId('hpp-bulk-cancel');
+  const bulkApply = byId<HTMLButtonElement>('hpp-bulk-apply');
+  const modalError = byId('hpp-bulk-modal-error');
+  const scopeInputs = [...document.querySelectorAll<HTMLInputElement>('input[name="hpp-scope"]')];
+  const selectedRadio = scopeInputs.find((input) => input.value === 'selected');
+  const editHppBox = byId<HTMLInputElement>('hpp-edit-hpp');
+  const editUnitsBox = byId<HTMLInputElement>('hpp-edit-units');
+  const hppValueInput = byId<HTMLInputElement>('hpp-value-hpp');
+  const unitsValueInput = byId<HTMLInputElement>('hpp-value-units');
+  const allVariantsBox = byId<HTMLInputElement>('hpp-all-variants');
+  const overwriteBox = byId<HTMLInputElement>('hpp-overwrite');
+  const previewBox = byId('hpp-bulk-preview');
+  const extraCount = byId('hpp-extra-count');
+  const selectedLabel = byId('hpp-scope-selected-label');
+  const filterLabel = byId('hpp-scope-filter-label');
+  const toast = byId('hpp-toast');
+  const toastText = byId('hpp-toast-text');
+  const toastUndo = byId<HTMLButtonElement>('hpp-toast-undo');
+  const toastClose = byId('hpp-toast-close');
+
+  const esc = (value: unknown): string => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char] ?? char);
+  const rupiah = (value: number): string => `Rp ${Math.trunc(value).toLocaleString('id-ID')}`;
+  const integerValue = (input: HTMLInputElement | null): number | null => {
+    const raw = input?.value.trim() ?? '';
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isInteger(value) && value >= 0 ? value : null;
+  };
+
+  type ScopeBase = HppRowData[];
+
+  function scopeBase(): ScopeBase {
+    const selectedScope = scopeInputs.find((input) => input.checked)?.value === 'selected';
+    return selectedScope
+      ? allProducts.filter((product) => selected.has(product.productKey))
+      : allProducts.filter((product) => filteredSet.has(product.productKey));
+  }
+
+  function computePlan() {
+    const editHpp = Boolean(editHppBox?.checked);
+    const editUnits = Boolean(editUnitsBox?.checked);
+    const base = scopeBase();
+    const names = new Set(base.map((product) => product.name));
+    const expanded = allVariantsBox?.checked ? allProducts.filter((product) => names.has(product.name)) : base;
+    const extra = Math.max(0, expanded.length - base.length);
+    const overwrite = Boolean(overwriteBox?.checked);
+    const run = expanded.filter((product) => !(editHpp && !overwrite && product.hpp > 0));
+    const skipped = expanded.length - run.length;
+    const hppValue = integerValue(hppValueInput);
+    const unitsValue = integerValue(unitsValueInput);
+    const valid = run.length > 0 && (editHpp || editUnits)
+      && (!editHpp || hppValue !== null) && (!editUnits || unitsValue !== null);
+    return { editHpp, editUnits, base, expanded, run, skipped, extra, hppValue, unitsValue, valid, overwrite };
+  }
+
+  function renderPreview() {
+    const plan = computePlan();
+    if (selectedLabel) selectedLabel.textContent = `Baris terpilih (${selected.size})`;
+    if (filterLabel) filterLabel.textContent = `Semua hasil filter (${filteredKeys.length})`;
+    if (extraCount) extraCount.textContent = `(+${plan.extra} baris ikut)`;
+    if (!previewBox) return plan;
+
+    const examples = plan.run.slice(0, 5).map((product) => {
+      const variant = `${product.variant1}${product.variant2 ? `, ${product.variant2}` : ''}`;
+      const before = plan.editHpp ? (product.hpp > 0 ? rupiah(product.hpp) : 'Belum diisi') : '';
+      const after = plan.editHpp ? (plan.hppValue === null ? '?' : rupiah(plan.hppValue)) : '';
+      const unit = plan.editUnits ? ` · unit ${product.units} → ${plan.unitsValue ?? '?'}` : '';
+      return `<div class="flex flex-wrap justify-between gap-gutter-sm py-gutter-xs"><span>${esc(variant || product.name)}</span><b>${esc(before ? `${before} → ${after}` : '')}${esc(unit)}</b></div>`;
+    }).join('');
+    previewBox.innerHTML = `<p class="font-title text-title-md text-light-on-surface">${plan.run.length} baris akan diubah, ${plan.skipped} dilewati</p>${examples}`;
+    if (bulkApply) bulkApply.disabled = !plan.valid;
+    return plan;
+  }
+
+  function openBulk() {
+    modalError?.classList.add('hidden');
+    if (selectedRadio) selectedRadio.checked = selected.size > 0;
+    const fallback = scopeInputs.find((input) => input.value === 'filter');
+    if (fallback && selected.size === 0) fallback.checked = true;
+    openModal(bulkModal);
+    renderPreview();
+  }
+
+  function closeBulk() {
+    closeModal(bulkModal);
+  }
+
+  bulkOpens.forEach((button) => button.addEventListener('click', openBulk));
+  bulkClose?.addEventListener('click', closeBulk);
+  bulkCancel?.addEventListener('click', closeBulk);
+  bulkModal?.addEventListener('click', (event) => { if (event.target === bulkModal) closeBulk(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && bulkModal && !bulkModal.classList.contains('hidden')) closeBulk();
+  });
+  bulkModal?.addEventListener('input', renderPreview);
+  bulkModal?.addEventListener('change', renderPreview);
+
+  let lastLogId: number | null = null;
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function showToast(message: string) {
+    if (!toast) return;
+    if (toastText) toastText.textContent = message;
+    toast.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.add('hidden'), 12000);
+  }
+
+  function syncRows(timestamp: string) {
+    for (const row of document.querySelectorAll<HTMLElement>('[data-hpp-row][data-hpp-key]')) {
+      const product = productMap.get(row.dataset.hppKey ?? '');
+      if (!product) continue;
+      const hppCell = row.querySelector<HTMLElement>('.hpp-hpp-cell');
+      if (hppCell) {
+        hppCell.innerHTML = product.hpp > 0 ? rupiah(product.hpp) : '<span class="font-label text-label-md text-light-error">Belum diisi</span>';
+      }
+      const unitCell = row.querySelector<HTMLElement>('.hpp-unit-cell');
+      if (unitCell) unitCell.textContent = String(product.units);
+      const updatedCell = row.querySelector<HTMLElement>('.hpp-updated-cell');
+      if (updatedCell) updatedCell.textContent = formatDateShort(timestamp);
+      const editButton = row.querySelector<HTMLElement>('[data-hpp-edit]');
+      if (editButton) {
+        editButton.dataset.hppEdit = JSON.stringify({
+          name: product.name, variantRaw: product.variantRaw,
+          variant1: product.variant1, variant2: product.variant2, hpp: product.hpp,
+        });
+      }
+    }
+  }
+
+  bulkApply?.addEventListener('click', async () => {
+    const plan = computePlan();
+    if (!plan.valid || !bulkApply) return;
+    bulkApply.disabled = true;
+    modalError?.classList.add('hidden');
+    try {
+      const response = await fetch('/api/products/hpp/bulk', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          scope: scopeInputs.find((input) => input.checked)?.value ?? 'filter',
+          keys: [...selected],
+          filter: filterState,
+          editHpp: plan.editHpp,
+          editUnits: plan.editUnits,
+          hppValue: plan.hppValue,
+          unitsValue: plan.unitsValue,
+          allVariants: Boolean(allVariantsBox?.checked),
+          overwrite: plan.overwrite,
+        }),
+      });
+      const data = await response.json() as {
+        ok?: boolean;
+        error?: string;
+        logId?: number;
+        changed?: number;
+        skipped?: number;
+        updatedAt?: string;
+        changes?: { productKey: string; hppAfter: number; unitsAfter: number; unitsOverrideAfter: number | null }[];
+      };
+      if (!response.ok || data.ok === false) throw new Error(data.error ?? 'Gagal menerapkan perubahan.');
+      for (const change of data.changes ?? []) {
+        const product = productMap.get(change.productKey);
+        if (!product) continue;
+        product.hpp = change.hppAfter;
+        product.units = change.unitsAfter;
+        product.unitsOverride = change.unitsOverrideAfter;
+        product.updatedAt = data.updatedAt ?? product.updatedAt;
+      }
+      lastLogId = data.logId ?? null;
+      closeBulk();
+      syncRows(data.updatedAt ?? new Date().toISOString());
+      showToast(`${data.changed ?? 0} baris diperbarui${data.skipped ? `, ${data.skipped} dilewati` : ''}.`);
+    } catch (caught) {
+      if (modalError) {
+        modalError.textContent = caught instanceof Error ? caught.message : 'Gagal menerapkan perubahan.';
+        modalError.classList.remove('hidden');
+      }
+    } finally {
+      bulkApply.disabled = false;
+    }
+  });
+
+  toastClose?.addEventListener('click', () => toast?.classList.add('hidden'));
+  toastUndo?.addEventListener('click', async () => {
+    if (!lastLogId || !toastUndo) return;
+    toastUndo.disabled = true;
+    try {
+      const response = await fetch('/api/products/hpp/bulk/undo', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ logId: lastLogId }),
+      });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? 'Gagal mengurungkan.');
+      window.location.reload();
+    } catch (caught) {
+      if (toastText) toastText.textContent = caught instanceof Error ? caught.message : 'Gagal mengurungkan.';
+    } finally {
+      toastUndo.disabled = false;
+    }
+  });
+
+  refreshSelection(false);
+  renderPreview();
+</script>

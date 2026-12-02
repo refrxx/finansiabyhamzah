@@ -1,0 +1,508 @@
+---
+import Icon from './Icon.astro';
+import ChoiceCard from './ChoiceCard.astro';
+import Stepper from './Stepper.astro';
+
+// Wizard impor laporan marketplace: Pilih Kanal → Isi HPP → Selesai.
+---
+
+<div id="import-wizard" class="hidden fixed inset-0 z-50 bg-light-scrim/50 backdrop-blur-sm flex items-center justify-center p-gutter-md" aria-hidden="true">
+  <div class="bg-white border border-light-outline-variant/50 shadow-xl rounded-lg max-w-3xl w-full p-gutter-lg flex flex-col gap-gutter-md max-h-[92vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-gutter-md border-b border-light-outline-variant/60 pb-gutter-sm">
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 class="font-title text-title-lg text-light-on-surface">Impor Laporan Marketplace</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant">Shopee &amp; Lazada mendukung pesanan/penghasilan. WhatsApp cukup input manual.</p>
+      </div>
+      <button type="button" data-close-import aria-label="Tutup" class="w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant shrink-0">
+        <Icon name="close" class="text-title-md" aria-hidden="true" />
+      </button>
+    </div>
+
+    <Stepper
+      id="import-steps"
+      label="Tahapan impor laporan"
+      current="channel"
+      steps={[
+        { key: 'channel', label: 'Pilih kanal' },
+        { key: 'hpp', label: 'Isi HPP' },
+        { key: 'done', label: 'Selesai' },
+      ]}
+    />
+
+    <section data-panel="channel" class="flex flex-col gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <h3 class="font-title text-title-md text-light-on-surface">Pilih kanal</h3>
+        <span class="font-body text-label-sm text-light-on-surface-variant">Pilih salah satu kanal</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-gutter-sm sm:gap-gutter-md items-stretch" role="radiogroup" aria-label="Kanal impor">
+        <ChoiceCard
+          name="import-channel"
+          value="shopee"
+          label="Shopee"
+          subtitle="Pesanan & penghasilan"
+          icon="shopee"
+          stackedMobile
+          checked={false}
+          data-channel-label="Shopee"
+        />
+        <ChoiceCard
+          name="import-channel"
+          value="lazada"
+          label="Lazada"
+          subtitle="Pesanan & penghasilan"
+          icon="lazada"
+          stackedMobile
+          badge="Beta"
+          checked={false}
+          data-channel-label="Lazada"
+        />
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-start">
+        <label class="md:col-span-5 flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Jenis laporan</span>
+          <select id="import-kind" class="field">
+            <option value="orders">Pesanan</option>
+            <option value="income">Penghasilan</option>
+          </select>
+          <span id="import-kind-help" class="font-body text-label-sm text-light-on-surface-variant">Impor daftar pesanan untuk omzet, jumlah item, dan produk baru.</span>
+        </label>
+
+        <div class="md:col-span-7 flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">File laporan</span>
+          <div class="flex items-stretch gap-gutter-sm">
+            <label for="import-file" id="import-dropzone" class="dropzone flex-1 min-w-0 rounded-md border-2 border-dashed border-light-outline-variant bg-light-surface-container-low/70 hover:bg-light-surface-container-low px-gutter-md py-gutter-md flex items-center gap-gutter-md cursor-pointer">
+              <span class="w-10 h-10 rounded-full bg-light-surface-container text-light-primary flex items-center justify-center shrink-0"><Icon name="cloud_upload" class="text-title-lg" aria-hidden="true" /></span>
+              <span class="flex flex-col min-w-0">
+                <span id="import-file-label" class="font-title text-label-lg text-light-on-surface break-words">
+                  <span class="dropzone-label-desktop">Pilih file atau seret ke sini</span>
+                  <span class="dropzone-label-touch">Ketuk untuk memilih file</span>
+                </span>
+                <span id="import-file-meta" class="hidden font-body text-label-sm text-light-on-surface-variant tabular-nums"></span>
+                <span class="font-body text-label-sm text-light-on-surface-variant">Maksimal 10 MB · .xlsx atau .csv</span>
+              </span>
+              <input id="import-file" type="file" accept=".xlsx,.xlsm,.csv,.txt" class="sr-only" />
+            </label>
+            <button type="button" id="import-file-clear" class="hidden shrink-0 px-gutter-md rounded-full border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low">Hapus</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="import-error" class="hidden px-gutter-md py-gutter-sm rounded bg-light-error-container text-light-on-error-container font-label text-label-md"></p>
+
+      <footer class="wizard-footer wizard-footer__actions pt-gutter-md border-t border-light-outline-variant/60 flex flex-wrap items-center justify-between gap-gutter-md">
+        <span id="import-channel-hint" class="font-body text-label-md text-light-on-surface-variant">Pilih kanal terlebih dahulu</span>
+        <div class="wizard-footer__buttons flex items-center gap-gutter-sm">
+          <button type="button" data-close-import class="px-gutter-md py-gutter-sm rounded-full border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low">Batal</button>
+          <button type="button" id="import-run" disabled class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full glass-button">
+            <Icon id="import-run-icon" name="analytics" class="text-title-md" aria-hidden="true" />
+            <Icon id="import-spinner" name="progress_activity" class="hidden text-title-md animate-spin" aria-hidden="true" />
+            <span id="import-run-label" class="font-label text-label-lg whitespace-nowrap">Impor</span>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <section data-panel="hpp" class="hidden flex-col gap-gutter-md">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <h3 class="font-title text-title-lg text-light-on-surface">Isi HPP Produk Baru</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Produk ini belum punya HPP di database. Isi sekarang agar Laba Rugi langsung akurat, atau kosongkan untuk diisi nanti.</p>
+        </div>
+        <span id="hpp-summary" class="px-gutter-md py-1 rounded-full bg-light-surface-container text-light-primary font-label text-label-sm whitespace-nowrap shrink-0 tabular-nums"></span>
+      </div>
+
+      <div id="hpp-missing-list" class="flex flex-col gap-gutter-sm"></div>
+      <p id="hpp-error" class="hidden px-gutter-md py-gutter-sm rounded bg-light-error-container text-light-on-error-container font-label text-label-md"></p>
+
+      <footer class="wizard-footer wizard-footer__actions pt-gutter-md border-t border-light-outline-variant/60 flex flex-wrap items-center justify-between gap-gutter-md">
+        <button type="button" data-import-back="channel" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant hover:text-light-primary">
+          <Icon name="arrow_back" class="text-title-md" aria-hidden="true" /><span>Kembali</span>
+        </button>
+        <div class="wizard-footer__buttons flex items-center gap-gutter-sm">
+          <button type="button" id="hpp-skip" class="px-gutter-md py-gutter-sm rounded-full border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low">Lewati</button>
+          <button type="button" id="hpp-save" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full glass-button">
+            <Icon name="check_circle" class="text-title-md" aria-hidden="true" />
+            <span class="font-label text-label-lg whitespace-nowrap">Simpan HPP &amp; Selesai</span>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <section data-panel="done" class="hidden flex-col gap-gutter-md">
+      <div id="import-result" class="p-gutter-md rounded bg-light-secondary-container text-light-on-secondary-container font-body text-body-md"></div>
+      <footer class="wizard-footer wizard-footer__buttons flex items-center justify-end gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/60">
+        <button type="button" id="import-undo" class="px-gutter-md py-gutter-sm rounded-full border border-light-error text-light-error font-label text-label-lg">Batalkan Impor Ini</button>
+        <button type="button" id="import-finish-close" data-close-import class="glass-button">Tutup</button>
+      </footer>
+    </section>
+  </div>
+</div>
+
+<template data-product-icon="qr_code_2"><Icon name="qr_code_2" class="text-title-md" aria-hidden="true" /></template>
+<template data-product-icon="auto_stories"><Icon name="auto_stories" class="text-title-md" aria-hidden="true" /></template>
+<template data-product-icon="menu_book"><Icon name="menu_book" class="text-title-md" aria-hidden="true" /></template>
+<template data-product-icon="inventory_2"><Icon name="inventory_2" class="text-title-md" aria-hidden="true" /></template>
+
+<style>
+  .dropzone.is-dragging {
+    background: var(--color-sky-tint);
+    border-color: var(--color-light-primary);
+  }
+
+  .dropzone-label-touch {
+    display: none;
+  }
+
+  @media (hover: none), (max-width: 479px) {
+    .dropzone-label-desktop {
+      display: none;
+    }
+
+    .dropzone-label-touch {
+      display: inline;
+    }
+  }
+
+  .wizard-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    background: var(--color-light-surface-container-lowest);
+    padding-bottom: calc(var(--spacing-gutter-md) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .glass-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    filter: grayscale(0.25);
+  }
+
+  @media (max-width: 479px) {
+    .wizard-footer__actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .wizard-footer__buttons {
+      width: 100%;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .wizard-footer__buttons > button {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>
+
+<script>
+  import { splitVariant } from '../lib/variant';
+  import { formatVariation } from '../lib/ui';
+  import { animateStep, closeModal, openModal } from '../lib/motion';
+
+  type ProductLineData = { name: string; variation: string; variant1: string; variant2: string; qty: number };
+  type ImportRunResult = {
+    error?: string;
+    batchId?: number;
+    inserted?: number;
+    updated?: number;
+    unmatched?: number;
+    skipped?: number;
+    problems?: { row: number; orderNo: string; reason: string }[];
+    note?: string;
+    missingProducts?: ProductLineData[];
+  };
+
+  const wizard = document.getElementById('import-wizard');
+  const errorBox = document.getElementById('import-error');
+  const fileInput = document.getElementById('import-file') as HTMLInputElement | null;
+  const fileLabel = document.getElementById('import-file-label');
+  const fileMeta = document.getElementById('import-file-meta');
+  const fileClear = document.getElementById('import-file-clear');
+  const dropzone = document.getElementById('import-dropzone');
+  const kindInput = document.getElementById('import-kind') as HTMLSelectElement | null;
+  const kindHelp = document.getElementById('import-kind-help');
+  const channelHint = document.getElementById('import-channel-hint');
+  const runButton = document.getElementById('import-run') as HTMLButtonElement | null;
+  const runIcon = document.getElementById('import-run-icon');
+  const runSpinner = document.getElementById('import-spinner');
+  const runLabel = document.getElementById('import-run-label');
+  const resultBox = document.getElementById('import-result');
+  const hppListBox = document.getElementById('hpp-missing-list');
+  const hppSummary = document.getElementById('hpp-summary');
+  const hppError = document.getElementById('hpp-error');
+
+  const stepOrder = ['channel', 'hpp', 'done'];
+  let activeStep = 0;
+  const initialFileLabel = fileLabel?.innerHTML ?? '';
+  const kindHelpText: Record<string, string> = {
+    orders: 'Impor daftar pesanan untuk omzet, jumlah item, dan produk baru.',
+    income: 'Impor laporan pencairan untuk fee, potongan, dan payout bersih.',
+  };
+  let selectedChannel = '';
+  let selectedFile: File | null = null;
+  let hppProducts: ProductLineData[] = [];
+  let importedBatchId = 0;
+
+  function showStep(step: string) {
+    const current = stepOrder.indexOf(step);
+    const direction = current >= activeStep ? 1 : -1;
+    activeStep = current;
+    document.querySelectorAll<HTMLElement>('#import-steps [data-step-item]').forEach((item) => {
+      const index = stepOrder.indexOf(item.dataset.stepItem ?? '');
+      item.dataset.state = index < current ? 'complete' : index === current ? 'current' : 'upcoming';
+    });
+    document.querySelectorAll<HTMLElement>('#import-wizard [data-panel]').forEach((panel) => {
+      const active = panel.dataset.panel === step;
+      panel.classList.toggle('hidden', !active);
+      panel.classList.toggle('flex', active);
+      if (active) animateStep(panel, direction);
+    });
+  }
+
+  function closeImport() {
+    closeModal(wizard);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-open-import]').forEach((btn) => btn.addEventListener('click', () => {
+    openModal(wizard);
+    showStep('channel');
+  }));
+  document.querySelectorAll<HTMLElement>('[data-close-import]').forEach((btn) => btn.addEventListener('click', closeImport));
+  wizard?.addEventListener('click', (event) => { if (event.target === wizard) closeImport(); });
+  document.querySelectorAll<HTMLElement>('[data-import-back]').forEach((btn) => btn.addEventListener('click', () => {
+    showStep(btn.dataset.importBack ?? 'channel');
+  }));
+
+  function refreshImportButton() {
+    if (!runButton) return;
+    runButton.disabled = !selectedChannel || !kindInput?.value || !selectedFile;
+  }
+
+  function updateKindHelp() {
+    if (!kindHelp || !kindInput) return;
+    kindHelp.textContent = kindHelpText[kindInput.value] ?? kindHelpText.orders;
+  }
+
+  function formatFileSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function clearFile() {
+    selectedFile = null;
+    if (fileInput) fileInput.value = '';
+    if (fileLabel) fileLabel.innerHTML = initialFileLabel;
+    fileMeta?.classList.add('hidden');
+    fileClear?.classList.add('hidden');
+    errorBox?.classList.add('hidden');
+    refreshImportButton();
+  }
+
+  function setFile(file: File | undefined) {
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      clearFile();
+      reportError('Ukuran file maksimal 10 MB.');
+      return;
+    }
+    if (!/\.(xlsx|xlsm|csv|txt)$/i.test(file.name)) {
+      clearFile();
+      reportError('Gunakan file .xlsx atau .csv.');
+      return;
+    }
+    selectedFile = file;
+    if (fileLabel) fileLabel.textContent = file.name;
+    if (fileMeta) {
+      fileMeta.textContent = `${formatFileSize(file.size)} · siap diimpor`;
+      fileMeta.classList.remove('hidden');
+    }
+    fileClear?.classList.remove('hidden');
+    errorBox?.classList.add('hidden');
+    refreshImportButton();
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-choice][data-choice-name="import-channel"]').forEach((card) => {
+    card.addEventListener('click', () => {
+      selectedChannel = card.dataset.choice ?? '';
+      document.querySelectorAll<HTMLButtonElement>('[data-choice][data-choice-name="import-channel"]').forEach((item) => {
+        item.setAttribute('aria-checked', String(item === card));
+      });
+      if (channelHint) channelHint.textContent = `Kanal terpilih: ${card.dataset.channelLabel ?? ''}`;
+      refreshImportButton();
+    });
+  });
+
+  kindInput?.addEventListener('change', () => {
+    updateKindHelp();
+    refreshImportButton();
+  });
+  fileClear?.addEventListener('click', clearFile);
+
+  fileInput?.addEventListener('change', () => setFile(fileInput.files?.[0]));
+  dropzone?.addEventListener('dragenter', (event) => {
+    event.preventDefault();
+    dropzone.classList.add('is-dragging');
+  });
+  dropzone?.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    dropzone.classList.add('is-dragging');
+  });
+  dropzone?.addEventListener('dragleave', () => dropzone.classList.remove('is-dragging'));
+  dropzone?.addEventListener('drop', (event) => {
+    event.preventDefault();
+    dropzone.classList.remove('is-dragging');
+    setFile((event as DragEvent).dataTransfer?.files?.[0]);
+  });
+
+  updateKindHelp();
+  refreshImportButton();
+
+  function escapeHtml(value: unknown): string {
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[ch] ?? ch);
+  }
+
+  function reportError(message: string) {
+    if (!errorBox) return;
+    errorBox.textContent = message;
+    errorBox.classList.remove('hidden');
+  }
+
+  function productIcon(name: string): string {
+    if (/iqro/i.test(name)) return 'qr_code_2';
+    if (/juz/i.test(name)) return 'auto_stories';
+    if (/quran/i.test(name)) return 'menu_book';
+    return 'inventory_2';
+  }
+
+  function productIconHtml(name: string): string {
+    const template = document.querySelector<HTMLTemplateElement>(`template[data-product-icon="${productIcon(name)}"]`);
+    return template?.innerHTML ?? '';
+  }
+
+  function renderHppProducts(products: ProductLineData[]) {
+    if (!hppListBox) return;
+    const totalQty = products.reduce((sum, product) => sum + product.qty, 0);
+    if (hppSummary) hppSummary.textContent = `${products.length} produk baru · ${totalQty} unit`;
+    hppListBox.innerHTML = products.map((product, index) => {
+      const parts = splitVariant(product.variation);
+      const variation = product.variant1 || product.variant2
+        ? formatVariation(`${product.variant1}${product.variant2 ? `, ${product.variant2}` : ''}`)
+        : formatVariation(parts.raw);
+      return `
+        <div class="rounded-lg border border-light-outline-variant/60 bg-light-surface-container-low/60 p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="w-9 h-9 rounded-md bg-light-surface-container text-light-primary flex items-center justify-center shrink-0">${productIconHtml(product.name)}</span>
+            <span class="flex flex-col gap-0.5 min-w-0">
+              <span class="font-title text-title-md text-light-on-surface truncate" title="${escapeHtml(product.name)}">${escapeHtml(product.name)}</span>
+              <span class="font-body text-label-sm text-light-on-surface-variant tabular-nums">${escapeHtml(variation || 'Tanpa varian')} · ${product.qty} unit terdeteksi</span>
+            </span>
+          </div>
+          <label class="flex items-center gap-gutter-sm shrink-0">
+            <span class="font-label text-label-md text-light-on-surface-variant whitespace-nowrap">HPP/unit</span>
+            <span class="relative w-36">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">Rp</span>
+              <input type="number" min="0" step="1" placeholder="0" class="w-full pl-9 pr-gutter-sm py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-right font-mono text-mono-md text-light-on-surface tabular-nums" data-hpp-index="${index}" />
+            </span>
+          </label>
+        </div>`;
+    }).join('') || '<p class="font-body text-body-md text-light-on-surface-variant">Semua produk sudah punya HPP.</p>';
+  }
+
+  runButton?.addEventListener('click', async () => {
+    if (errorBox) errorBox.classList.add('hidden');
+    if (!selectedChannel || !kindInput?.value || !selectedFile) return;
+    if (runLabel) runLabel.textContent = 'Mengimpor…';
+    runIcon?.classList.add('hidden');
+    runSpinner?.classList.remove('hidden');
+    if (runButton) runButton.disabled = true;
+    try {
+      const form = new FormData();
+      form.append('file', selectedFile);
+      form.append('channel', selectedChannel);
+      form.append('kind', kindInput?.value ?? 'orders');
+      const response = await fetch('/api/import/run', { method: 'POST', body: form });
+      const data = await response.json() as ImportRunResult;
+      if (!response.ok) return reportError(data.error ?? 'Impor gagal.');
+      importedBatchId = data.batchId ?? 0;
+      if (resultBox) {
+        const problems = data.problems ?? [];
+        resultBox.innerHTML = `Impor #${data.batchId} tersimpan. Baru: ${data.inserted ?? 0}, diperbarui: ${data.updated ?? 0}, belum cocok: ${data.unmatched ?? 0}, dilewati: ${data.skipped ?? 0}.`
+          + (data.note ? ` ${escapeHtml(data.note)}` : '')
+          + (problems.length ? `<p class="mt-gutter-xs">Baris dilewati: ${problems.map((p) => `${p.row} (${escapeHtml(p.reason)})`).join(', ')}</p>` : '');
+      }
+      hppProducts = data.missingProducts ?? [];
+      if (hppProducts.length) {
+        renderHppProducts(hppProducts);
+        showStep('hpp');
+      } else {
+        showStep('done');
+      }
+    } catch {
+      reportError('Gagal menghubungi server. Periksa koneksi.');
+    } finally {
+      if (runLabel) runLabel.textContent = 'Impor';
+      runIcon?.classList.remove('hidden');
+      runSpinner?.classList.add('hidden');
+      refreshImportButton();
+    }
+  });
+
+  document.getElementById('hpp-skip')?.addEventListener('click', () => showStep('done'));
+
+  document.getElementById('hpp-save')?.addEventListener('click', async () => {
+    const inputs = hppListBox?.querySelectorAll<HTMLInputElement>('[data-hpp-index]') ?? [];
+    const products = [...inputs].map((input) => {
+      const product = hppProducts[Number(input.dataset.hppIndex)];
+      return {
+        name: product?.name ?? '',
+        variation: product?.variation ?? '',
+        variantRaw: product?.variation ?? '',
+        variant1: product?.variant1 ?? splitVariant(product?.variation ?? '').variant1,
+        variant2: product?.variant2 ?? splitVariant(product?.variation ?? '').variant2,
+        hpp: Number(input.value) || 0,
+      };
+    }).filter((product) => product.name && product.hpp > 0);
+    if (hppError) hppError.classList.add('hidden');
+    if (!products.length) return showStep('done');
+    try {
+      const response = await fetch('/api/products/hpp', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ products, batchId: importedBatchId || undefined }),
+      });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) {
+        if (hppError) {
+          hppError.textContent = data.error ?? 'Gagal menyimpan HPP.';
+          hppError.classList.remove('hidden');
+        }
+        return;
+      }
+      showStep('done');
+    } catch {
+      if (hppError) {
+        hppError.textContent = 'Gagal menyimpan HPP. Periksa koneksi.';
+        hppError.classList.remove('hidden');
+      }
+    }
+  });
+
+  document.getElementById('import-finish-close')?.addEventListener('click', () => window.location.reload());
+
+  document.getElementById('import-undo')?.addEventListener('click', async () => {
+    if (!importedBatchId) return;
+    const response = await fetch('/api/import/undo', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ batchId: importedBatchId }),
+    });
+    const data = await response.json() as { error?: string };
+    if (response.ok) window.location.reload();
+    else reportError(data.error ?? 'Pembatalan gagal.');
+  });
+</script>

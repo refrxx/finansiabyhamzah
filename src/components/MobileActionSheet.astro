@@ -1,0 +1,72 @@
+---
+import Icon from './Icon.astro';
+// Action sheet mobile: memanggil modal Catat/Impor yang sudah dirender sekali di Layout.
+---
+
+<div id="mobile-action-sheet" class="hidden fixed inset-0 z-40 bg-light-on-background/30 backdrop-blur-sm items-end justify-center p-gutter-md lg:hidden" aria-hidden="true">
+  <div class="w-full max-w-md bg-white border border-light-outline-variant/50 shadow-xl rounded-xl p-gutter-lg flex flex-col gap-gutter-md mb-16" role="dialog" aria-modal="true" aria-label="Tambah transaksi">
+    <div class="flex items-start justify-between gap-gutter-md border-b border-light-outline-variant/60 pb-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 class="font-title text-title-lg text-light-on-surface">Tambah Transaksi</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant">Pilih salah satu cara untuk menambah data.</p>
+      </div>
+      <button type="button" data-close-sheet aria-label="Tutup menu" class="w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant shrink-0">
+        <Icon name="close" class="text-title-md" aria-hidden="true" />
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 gap-gutter-sm">
+      <a href="/hpp" data-close-sheet class="mobile-sheet-option flex items-center gap-gutter-md p-gutter-md rounded-md border border-light-outline-variant/60 bg-light-surface-container-lowest text-light-primary text-left">
+        <Icon name="stylus_note" class="text-title-lg" aria-hidden="true" />
+        <span class="flex flex-col min-w-0">
+          <span class="font-label text-label-lg">Master HPP</span>
+          <span class="font-body text-label-md text-light-on-surface-variant">Kelola harga pokok per produk</span>
+        </span>
+      </a>
+      <button type="button" data-open-catat class="mobile-sheet-option mobile-sheet-option--primary flex items-center gap-gutter-md p-gutter-md rounded-md text-light-on-primary shadow-md text-left">
+        <Icon name="add_shopping_cart" class="text-title-lg" aria-hidden="true" />
+        <span class="flex flex-col min-w-0">
+          <span class="font-label text-label-lg">Catat Penjualan</span>
+          <span class="font-body text-label-md text-light-on-primary/90">Input order manual Web atau WhatsApp</span>
+        </span>
+      </button>
+      <button type="button" data-open-import class="mobile-sheet-option flex items-center gap-gutter-md p-gutter-md rounded-md border border-light-outline-variant/60 bg-light-surface-container-lowest text-light-primary text-left">
+        <Icon name="upload_file" class="text-title-lg" aria-hidden="true" />
+        <span class="flex flex-col min-w-0">
+          <span class="font-label text-label-lg">Impor Laporan</span>
+          <span class="font-body text-label-md text-light-on-surface-variant">Unggah file CSV/Excel Shopee atau Lazada</span>
+        </span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { closeModal, openModal } from '../lib/motion';
+
+  const sheet = document.getElementById('mobile-action-sheet');
+
+  function showSheet() {
+    openModal(sheet, { sheet: true });
+  }
+
+  function hideSheet() {
+    closeModal(sheet, { sheet: true });
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-open-sheet]').forEach((button) => {
+    button.addEventListener('click', showSheet);
+  });
+  sheet?.querySelectorAll<HTMLElement>('[data-close-sheet]').forEach((button) => {
+    button.addEventListener('click', hideSheet);
+  });
+  sheet?.querySelectorAll<HTMLElement>('[data-open-catat], [data-open-import]').forEach((button) => {
+    button.addEventListener('click', hideSheet);
+  });
+  sheet?.addEventListener('click', (event) => {
+    if (event.target === sheet) hideSheet();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && sheet && !sheet.classList.contains('hidden')) hideSheet();
+  });
+</script>

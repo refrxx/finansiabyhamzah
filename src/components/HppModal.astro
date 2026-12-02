@@ -1,0 +1,148 @@
+---
+import Icon from './Icon.astro';
+---
+
+<div id="modal-hpp" class="hidden fixed inset-0 z-50 bg-light-scrim/50 backdrop-blur-sm flex items-center justify-center p-gutter-md" aria-hidden="true">
+  <div class="bg-white border border-light-outline-variant/50 shadow-xl rounded-xl max-w-lg w-full p-gutter-lg flex flex-col gap-gutter-lg max-h-[90vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-gutter-md border-b border-light-outline-variant/60 pb-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 id="hpp-modal-title" class="font-title text-title-lg text-light-on-surface">Tambah HPP Produk</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant">Isi harga pokok per unit. Perubahan berlaku untuk perhitungan laba kotor.</p>
+      </div>
+      <button type="button" data-close-hpp aria-label="Tutup" class="w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant shrink-0">
+        <Icon name="close" class="text-title-md" aria-hidden="true" />
+      </button>
+    </div>
+    <form id="form-hpp" class="flex flex-col gap-gutter-md">
+      <input type="hidden" name="variantRawOriginal" />
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md">Nama Produk</span>
+        <input name="name" class="field" maxlength="300" required />
+      </label>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md">Varian 1 (opsional)</span>
+          <input name="variant1" class="field" maxlength="200" />
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md">Varian 2 (opsional)</span>
+          <input name="variant2" class="field" maxlength="200" />
+        </label>
+      </div>
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md">HPP per Unit</span>
+        <span class="relative block">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">Rp</span>
+          <input name="hpp" type="number" min="0" step="1" class="field pl-9 text-right font-mono text-mono-md tabular-nums" required />
+        </span>
+      </label>
+      <p id="hpp-form-error" class="hidden text-light-error font-label text-label-md"></p>
+      <footer class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant/60">
+        <span class="font-body text-label-md text-light-on-surface-variant">Periksa nama dan varian sebelum menyimpan.</span>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" data-close-hpp class="glass-button--secondary">Batal</button>
+          <button type="submit" class="glass-button">Simpan</button>
+        </div>
+      </footer>
+    </form>
+  </div>
+</div>
+
+<script>
+  import { joinVariant, splitVariant } from '../lib/variant';
+  import { closeModal, openModal } from '../lib/motion';
+
+  type EditProduct = {
+    name: string;
+    variation?: string;
+    variantRaw?: string;
+    variant1?: string;
+    variant2?: string;
+    hpp: number;
+  };
+
+  const hppModal = document.getElementById('modal-hpp');
+  const hppForm = document.getElementById('form-hpp') as HTMLFormElement | null;
+  const hppTitle = document.getElementById('hpp-modal-title');
+  const hppFormError = document.getElementById('hpp-form-error');
+
+  function closeHpp() {
+    closeModal(hppModal);
+  }
+
+  function openHpp(product?: EditProduct) {
+    if (!hppForm) return;
+    hppForm.reset();
+    if (hppFormError) hppFormError.classList.add('hidden');
+    const nameField = hppForm.elements.namedItem('name') as HTMLInputElement;
+    const variant1Field = hppForm.elements.namedItem('variant1') as HTMLInputElement;
+    const variant2Field = hppForm.elements.namedItem('variant2') as HTMLInputElement;
+    const rawField = hppForm.elements.namedItem('variantRawOriginal') as HTMLInputElement;
+    const hppField = hppForm.elements.namedItem('hpp') as HTMLInputElement;
+
+    const raw = product?.variantRaw ?? product?.variation ?? '';
+    const parts = splitVariant(raw);
+    const editing = Boolean(product);
+    nameField.readOnly = editing;
+    variant1Field.readOnly = editing;
+    variant2Field.readOnly = editing;
+    rawField.value = editing ? raw : '';
+
+    if (product) {
+      nameField.value = product.name;
+      variant1Field.value = product.variant1 ?? parts.variant1;
+      variant2Field.value = product.variant2 ?? parts.variant2;
+      hppField.value = String(product.hpp ?? 0);
+      if (hppTitle) hppTitle.textContent = 'Ubah HPP Produk';
+    } else if (hppTitle) {
+      hppTitle.textContent = 'Tambah HPP Produk';
+    }
+    openModal(hppModal);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-hpp-edit]').forEach((button) => button.addEventListener('click', () => {
+    try {
+      openHpp(JSON.parse(button.dataset.hppEdit ?? '{}'));
+    } catch {
+      openHpp();
+    }
+  }));
+  document.querySelectorAll('[data-close-hpp]').forEach((button) => button.addEventListener('click', closeHpp));
+  hppModal?.addEventListener('click', (event) => { if (event.target === hppModal) closeHpp(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && hppModal && !hppModal.classList.contains('hidden')) closeHpp();
+  });
+
+  hppForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const data = new FormData(hppForm);
+    const variant1 = String(data.get('variant1') ?? '').trim();
+    const variant2 = String(data.get('variant2') ?? '').trim();
+    const originalRaw = String(data.get('variantRawOriginal') ?? '');
+    const product = {
+      name: String(data.get('name') ?? '').trim(),
+      variation: originalRaw || joinVariant(variant1, variant2),
+      hpp: Number(data.get('hpp')) || 0,
+    };
+    if (!product.name || product.hpp <= 0) {
+      if (hppFormError) {
+        hppFormError.textContent = 'Nama produk dan HPP wajib diisi.';
+        hppFormError.classList.remove('hidden');
+      }
+      return;
+    }
+    const response = await fetch('/api/products/hpp', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ products: [product], overwrite: true }),
+    });
+    const result = await response.json() as { error?: string };
+    if (!response.ok) {
+      if (hppFormError) {
+        hppFormError.textContent = result.error ?? 'Gagal menyimpan HPP.';
+        hppFormError.classList.remove('hidden');
+      }
+      return;
+    }
+    window.location.reload();
+  });
+</script>

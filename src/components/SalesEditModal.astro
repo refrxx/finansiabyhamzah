@@ -1,0 +1,171 @@
+---
+import Icon from './Icon.astro';
+import DatePicker from './DatePicker.astro';
+
+// Dipakai untuk mengubah order manual maupun hasil impor.
+---
+
+<div id="modal-edit-sales" class="hidden fixed inset-0 z-50 bg-light-scrim/50 backdrop-blur-sm flex items-center justify-center p-gutter-md" aria-hidden="true">
+  <div class="bg-white border border-light-outline-variant/50 shadow-xl rounded-xl max-w-2xl w-full p-gutter-lg flex flex-col gap-gutter-lg max-h-[92vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-gutter-md border-b border-light-outline-variant/60 pb-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 class="font-title text-title-lg text-light-on-surface">Ubah Order</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant">Perbarui order manual maupun hasil impor. Update langsung tercatat di pembukuan.</p>
+      </div>
+      <button type="button" data-close-edit aria-label="Tutup" class="w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant shrink-0">
+        <Icon name="close" class="text-title-md" aria-hidden="true" />
+      </button>
+    </div>
+    <form id="form-edit-sales" class="flex flex-col gap-gutter-md">
+      <input type="hidden" name="id" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs"><span class="font-label text-label-md text-light-on-surface">No. Order</span><input name="orderNo" required class="field font-body text-mono-md" /></label>
+        <DatePicker name="orderDate" label="Tanggal" required />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs"><span class="font-label text-label-md text-light-on-surface">Kanal</span><select name="channel" class="field"><option value="shopee">Shopee</option><option value="lazada">Lazada</option><option value="web">Web</option><option value="whatsapp">WhatsApp</option></select></label>
+        <label class="flex flex-col gap-gutter-xs"><span class="font-label text-label-md text-light-on-surface">Status</span><select name="status" class="field"><option value="selesai">Selesai</option><option value="dikirim">Dikirim</option><option value="proses_cair">Proses Cair</option><option value="lunas">Lunas</option><option value="retur">Retur</option><option value="batal">Batal</option></select></label>
+      </div>
+      <label class="flex flex-col gap-gutter-xs"><span class="font-label text-label-md text-light-on-surface">Pelanggan (username pembeli)</span><input name="customerName" class="field" /></label>
+      <label class="flex flex-col gap-gutter-xs"><span class="font-label text-label-md text-light-on-surface">Keterangan Produk</span><input name="itemsDesc" list="edit-product-options" class="field" autocomplete="off" /><datalist id="edit-product-options"></datalist></label>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs"><span class="font-label text-label-md text-light-on-surface">Jumlah</span><input type="number" name="qty" min="1" step="1" value="1" class="field font-body text-mono-md" /></label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">HPP per Unit (Rp)</span>
+          <span class="relative block">
+            <span class="font-mono text-mono-sm text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">Rp</span>
+            <input type="number" name="hppUnit" min="0" step="1" class="field pl-9 text-right font-mono text-mono-md tabular-nums" />
+          </span>
+        </label>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Bruto (Rp)</span>
+          <span class="relative block">
+            <span class="font-mono text-mono-sm text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">Rp</span>
+            <input type="number" name="grossAmount" min="0" class="field pl-9 text-right font-mono text-mono-md tabular-nums" />
+          </span>
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Potongan (Rp)</span>
+          <span class="relative block">
+            <span class="font-mono text-mono-sm text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">Rp</span>
+            <input type="number" name="adminFee" min="0" class="field pl-9 text-right font-mono text-mono-md tabular-nums" />
+          </span>
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Payout (Rp)</span>
+          <span class="relative block">
+            <span class="font-mono text-mono-sm text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">Rp</span>
+            <input type="number" name="payoutAmount" min="0" class="field pl-9 text-right font-mono text-mono-md tabular-nums" />
+          </span>
+        </label>
+      </div>
+      <p id="edit-error" class="hidden text-light-error font-label text-label-md"></p>
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant/60">
+        <span id="edit-hint" class="font-body text-label-md text-light-on-surface-variant">Kanal: Shopee · Status: Selesai</span>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" id="delete-sales" class="px-gutter-md py-gutter-sm rounded-full border border-light-error text-light-error font-label text-label-lg hover:bg-light-error-container">Hapus / Batalkan</button>
+          <button type="button" data-close-edit class="glass-button--secondary">Batal</button>
+          <button type="submit" class="glass-button">Simpan</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  import { salesFormValues } from '../lib/form-state';
+  import { syncDatePickers } from '../lib/date-picker';
+  import { formatVariation } from '../lib/ui';
+  import { closeModal, openModal } from '../lib/motion';
+
+  const editModal = document.getElementById('modal-edit-sales');
+  const editForm = document.getElementById('form-edit-sales') as HTMLFormElement | null;
+  const editError = document.getElementById('edit-error');
+  const editHint = document.getElementById('edit-hint');
+  let editProducts: { name: string; variation: string; hpp: number }[] = [];
+
+  async function loadEditProducts() {
+    try {
+      const response = await fetch('/api/products/hpp');
+      if (!response.ok) return;
+      const data = await response.json() as { products?: { name: string; variation: string; hpp: number }[] };
+      editProducts = data.products ?? [];
+      const list = document.getElementById('edit-product-options');
+      if (list) {
+        list.innerHTML = editProducts.map((product) => {
+          const label = `${product.name}${product.variation ? ` (${formatVariation(product.variation)})` : ''}`;
+          return `<option value="${label.replace(/"/g, '&quot;')}"></option>`;
+        }).join('');
+      }
+    } catch { /* abaikan */ }
+  }
+
+  function closeEdit() {
+    closeModal(editModal);
+  }
+
+  function updateEditHint() {
+    if (!editForm || !editHint) return;
+    const channel = (editForm.elements.namedItem('channel') as HTMLSelectElement | null)?.selectedOptions[0]?.textContent ?? '—';
+    const status = (editForm.elements.namedItem('status') as HTMLSelectElement | null)?.selectedOptions[0]?.textContent ?? '—';
+    editHint.textContent = `Kanal: ${channel} · Status: ${status}`;
+  }
+
+  (['channel', 'status'] as const).forEach((key) => {
+    const select = editForm?.elements.namedItem(key) as HTMLSelectElement | null;
+    select?.addEventListener('change', updateEditHint);
+  });
+
+  document.querySelectorAll('[data-edit-id]').forEach((btn) => btn.addEventListener('click', async () => {
+    const id = (btn as HTMLElement).dataset.editId;
+    const response = await fetch(`/api/sales/${id}`);
+    if (!response.ok) return;
+    const { order, items } = await response.json() as {
+      order: Record<string, unknown>;
+      items?: { productName: string; variation: string; qty: number; lineTotal: number }[];
+    };
+    if (!editForm) return;
+    await loadEditProducts();
+    const values = salesFormValues(order, items ?? [], editProducts);
+    for (const [key, value] of Object.entries(values)) {
+      const field = editForm.elements.namedItem(key) as HTMLInputElement | HTMLSelectElement | null;
+      if (field) field.value = value == null ? '' : String(value);
+    }
+    syncDatePickers(editForm);
+    updateEditHint();
+    openModal(editModal);
+  }));
+
+  document.querySelectorAll('[data-close-edit]').forEach((btn) => btn.addEventListener('click', closeEdit));
+
+  editForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const data = new FormData(editForm);
+    const id = String(data.get('id') ?? '');
+    data.delete('id');
+    const payload = Object.fromEntries(data.entries());
+    const response = await fetch(`/api/sales/${id}`, {
+      method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
+    });
+    const result = await response.json() as { error?: string };
+    if (!response.ok) {
+      if (editError) {
+        editError.textContent = result.error ?? 'Gagal menyimpan.';
+        editError.classList.remove('hidden');
+      }
+      return;
+    }
+    window.location.reload();
+  });
+
+  updateEditHint();
+
+  document.getElementById('delete-sales')?.addEventListener('click', async () => {
+    const id = (editForm?.elements.namedItem('id') as HTMLInputElement | null)?.value;
+    if (!id || !confirm('Hapus order ini? Order impor akan ditandai batal.')) return;
+    const response = await fetch(`/api/sales/${id}`, { method: 'DELETE' });
+    if (response.ok) window.location.reload();
+  });
+</script>

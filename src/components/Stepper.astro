@@ -1,0 +1,93 @@
+---
+import Icon from './Icon.astro';
+interface Step {
+  key: string;
+  label: string;
+}
+
+interface Props {
+  steps: Step[];
+  current?: string;
+  label?: string;
+  id?: string;
+}
+
+const { steps, current = steps[0]?.key ?? '', label = 'Tahapan', id } = Astro.props;
+const currentIndex = Math.max(0, steps.findIndex((step) => step.key === current));
+---
+
+<nav aria-label={label} id={id} class="stepper flex items-center w-full gap-gutter-xs">
+  {steps.map((step, index) => (
+    <Fragment>
+      {index > 0 && <span class="stepper-line flex-1 h-px bg-light-outline-variant" aria-hidden="true"></span>}
+      <div
+        class="stepper-item flex items-center gap-gutter-xs min-w-0 shrink-0"
+        data-step-item={step.key}
+        data-state={index < currentIndex ? 'complete' : index === currentIndex ? 'current' : 'upcoming'}
+      >
+        <span class="stepper-dot w-7 h-7 rounded-full flex items-center justify-center font-label text-label-sm shrink-0">
+          <span class="stepper-number">{index + 1}</span>
+          <Icon name="check" class="stepper-check text-body-md hidden" aria-hidden="true" />
+        </span>
+        <span class="stepper-label font-label text-label-md text-light-on-surface-variant whitespace-nowrap">{step.label}</span>
+      </div>
+    </Fragment>
+  ))}
+</nav>
+
+<style>
+  .stepper {
+    flex-wrap: nowrap;
+  }
+
+  .stepper-line {
+    min-width: 12px;
+  }
+
+  .stepper-item[data-state="current"] .stepper-dot {
+    background: var(--color-light-primary);
+    border: 1px solid var(--color-light-primary);
+    color: var(--color-light-on-primary);
+  }
+
+  .stepper-item[data-state="complete"] .stepper-dot {
+    background: var(--color-light-secondary-container);
+    border: 1px solid transparent;
+    color: var(--color-light-secondary);
+  }
+
+  .stepper-item[data-state="upcoming"] .stepper-dot {
+    background: transparent;
+    border: 1px solid var(--color-light-outline-variant);
+    color: var(--color-light-on-surface-variant);
+  }
+
+  .stepper-item[data-state="complete"] .stepper-number,
+  .stepper-item[data-state="current"] .stepper-check,
+  .stepper-item[data-state="upcoming"] .stepper-check {
+    display: none;
+  }
+
+  .stepper-item[data-state="complete"] .stepper-check {
+    display: inline-block;
+  }
+
+  .stepper-item[data-state="current"] .stepper-label {
+    color: var(--color-light-primary);
+    font-weight: 600;
+  }
+
+  @media (max-width: 479px) {
+    .stepper-label {
+      display: none;
+    }
+
+    .stepper-item[data-state="current"] .stepper-label {
+      display: inline;
+    }
+
+    .stepper-line {
+      min-width: 10px;
+    }
+  }
+</style>

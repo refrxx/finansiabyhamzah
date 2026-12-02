@@ -1,0 +1,259 @@
+---
+import Icon from '../components/Icon.astro';
+import Layout from '../layouts/Layout.astro';
+import SalesEditModal from '../components/SalesEditModal.astro';
+import { getPeriods, getSalesMetrics, getSalesRows, type SalesTab } from '../lib/queries';
+import { formatRupiah, formatRupiahShort } from '../lib/money';
+import { formatDateShort, channelClass, statusClass, salesStatusLabel, CHANNEL_LABEL } from '../lib/ui';
+import { PERIOD_COOKIE, periodCookieOptions, resolvePeriod } from '../lib/period';
+
+export const prerender = false;
+
+const params = Astro.url.searchParams;
+const periods = await getPeriods();
+const requestedPeriod = params.get('period');
+const period = resolvePeriod(requestedPeriod, Astro.cookies.get(PERIOD_COOKIE)?.value, periods);
+if (requestedPeriod === period) {
+  Astro.cookies.set(PERIOD_COOKIE, period, periodCookieOptions(Astro.url));
+}
+const allowedTabs: SalesTab[] = ['all', 'shopee', 'lazada', 'web', 'whatsapp'];
+const tab = allowedTabs.includes(params.get('tab') as SalesTab) ? params.get('tab') as SalesTab : 'all';
+const q = params.get('q') ?? '';
+const page = Math.max(1, Number(params.get('page')) || 1);
+const metrics = await getSalesMetrics(period);
+const { rows, total, pages } = await getSalesRows(period, tab, q, page);
+
+const tabs: { key: SalesTab; label: string }[] = [
+  { key: 'all', label: 'Semua Kanal' },
+  { key: 'shopee', label: 'Shopee' },
+  { key: 'lazada', label: 'Lazada' },
+  { key: 'web', label: 'Web' },
+  { key: 'whatsapp', label: 'WhatsApp' },
+];
+
+function href(next: Partial<{ period: string; tab: SalesTab; q: string; page: number }>): string {
+  const search = new URLSearchParams();
+  search.set('period', next.period ?? period);
+  search.set('tab', next.tab ?? tab);
+  if (next.q ?? q) search.set('q', next.q ?? q);
+  if ((next.page ?? page) > 1) search.set('page', String(next.page ?? page));
+  return `/penjualan?${search.toString()}`;
+}
+---
+
+<Layout
+  title={'Penjualan Marketplace & WhatsApp'}
+  subtitle="Catat order manual Web/WhatsApp dan pantau potongan admin Marketplace."
+  period={period}
+  periods={periods}
+  active="penjualan"
+  accent="Marketplace & WhatsApp"
+>
+  <a slot="actions" href={`/hpp?period=${period}`} class="glass-button--secondary">
+    <Icon name="stylus_note" class="text-title-md" aria-hidden="true" />
+    <span class="whitespace-nowrap">Master HPP</span>
+  </a>
+  <section aria-label="Ringkasan omzet penjualan" class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm lg:gap-gutter-md items-stretch">
+    <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+      <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="glass-chip glass-chip--primary w-6 h-6 lg:w-8 lg:h-8">
+            <Icon name="storefront" class="text-body-md lg:text-title-md" aria-hidden="true" />
+          </span>
+          <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface leading-tight">Omzet Marketplace</h2>
+        </div>
+        <span class="glass-badge glass-badge--neutral">Shopee · Lazada</span>
+      </header>
+      <p class="font-headline text-headline-md lg:text-headline-lg text-light-on-surface tabular-nums whitespace-nowrap">{formatRupiahShort(metrics.marketplaceNet)}</p>
+      <p class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant tabular-nums">Setelah potongan admin · bruto {formatRupiah(metrics.marketplace)}</p>
+    </article>
+
+    <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+      <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="glass-chip glass-chip--tertiary w-6 h-6 lg:w-8 lg:h-8">
+            <Icon name="language" class="text-body-md lg:text-title-md" aria-hidden="true" />
+          </span>
+          <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface leading-tight">Omzet Web</h2>
+        </div>
+        <span class="glass-badge glass-badge--neutral">Manual</span>
+      </header>
+      <p class="font-headline text-headline-md lg:text-headline-lg text-light-on-surface tabular-nums whitespace-nowrap">{formatRupiahShort(metrics.web)}</p>
+      <p class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant tabular-nums">{formatRupiah(metrics.web)} · order web</p>
+    </article>
+
+    <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+      <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="glass-chip glass-chip--secondary w-6 h-6 lg:w-8 lg:h-8">
+            <Icon name="chat" class="text-body-md lg:text-title-md" aria-hidden="true" />
+          </span>
+          <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface leading-tight">Omzet WhatsApp</h2>
+        </div>
+        <span class="glass-badge">0% admin</span>
+      </header>
+      <p class="font-headline text-headline-md lg:text-headline-lg text-light-secondary tabular-nums whitespace-nowrap">{formatRupiahShort(metrics.whatsapp)}</p>
+      <p class="font-body text-label-sm lg:text-body-md text-light-secondary tabular-nums">{formatRupiah(metrics.whatsapp)} · transfer langsung</p>
+    </article>
+
+    <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+      <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="glass-chip glass-chip--primary w-6 h-6 lg:w-8 lg:h-8">
+            <Icon name="schedule" class="text-body-md lg:text-title-md" aria-hidden="true" />
+          </span>
+          <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface leading-tight">Belum Cair</h2>
+        </div>
+        <span class="glass-badge glass-badge--neutral">{metrics.pendingOrders} order</span>
+      </header>
+      <p class="font-headline text-headline-md lg:text-headline-lg text-light-primary tabular-nums whitespace-nowrap">{formatRupiahShort(metrics.pendingNet)}</p>
+      <p class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant tabular-nums">Estimasi setelah admin · bruto {formatRupiah(metrics.pendingGross)}</p>
+    </article>
+  </section>
+
+  {metrics.pendingOrders > 0 && (
+    <div class="flex w-full items-center gap-gutter-sm px-gutter-sm lg:px-gutter-md py-gutter-sm liquid-pill rounded-md lg:rounded-full lg:inline-flex lg:w-auto text-light-primary font-label text-label-sm lg:text-label-md">
+      <Icon name="info" class="text-title-md" aria-hidden="true" />
+      Belum cair · {metrics.pendingOrders} order menunggu income (estimasi fee 90 hari). Pencairan terakhir: {formatDateShort(metrics.lastReleasedAt)}.
+    </div>
+  )}
+
+  <section class="liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-sm lg:gap-gutter-md">
+      <nav role="tablist" aria-label="Filter saluran penjualan" class="glass-tabs flex flex-nowrap items-center gap-gutter-xs p-gutter-xs liquid-pill rounded-full w-full overflow-x-auto lg:w-fit">
+        {tabs.map((item) => (
+          <a role="tab" aria-selected={tab === item.key} href={href({ tab: item.key, page: 1 })} class:list={[
+            'px-gutter-md py-1.5 rounded-full font-label text-label-md whitespace-nowrap transition-colors duration-state-change border border-transparent',
+            tab === item.key
+              ? 'font-semibold'
+              : 'text-light-on-surface-variant hover:text-light-on-surface',
+          ]}>{item.label}</a>
+        ))}
+      </nav>
+
+      <div class="flex items-center gap-gutter-xs lg:gap-gutter-sm">
+        <form method="get" class="relative flex-1 min-w-0" role="search">
+          <input type="hidden" name="period" value={period} />
+          <input type="hidden" name="tab" value={tab} />
+          <Icon name="search" class="text-light-outline text-title-md absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          <input type="search" name="q" value={q} placeholder="Cari no. order atau pelanggan..." aria-label="Cari transaksi penjualan" class="field glass-select pl-9 w-full" />
+        </form>
+        <a href={`/api/export?kind=sales&period=${period}`} class="glass-button--secondary shrink-0">
+          <Icon name="download" class="text-title-md" aria-hidden="true" />
+          <span class="hidden lg:inline">Ekspor CSV</span>
+          <span class="lg:hidden">Ekspor</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="hidden md:block w-full overflow-x-auto liquid-pill rounded-lg">
+      <table class="data-table w-max min-w-full text-left border-collapse">
+        <thead>
+          <tr>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">No. Order</span></th>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Tanggal</span></th>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Saluran</span></th>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Username Pembeli</span></th>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Produk</span></th>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right"><span class="font-label text-label-md text-light-on-surface-variant">Bruto</span></th>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right"><span class="font-label text-label-md text-light-on-surface-variant">Admin</span></th>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right"><span class="font-label text-label-md text-light-on-surface-variant">Bersih</span></th>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Status</span></th>
+            <th class="whitespace-nowrap px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Aksi</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length ? rows.map((order) => {
+            const gross = Number(order.gross_amount);
+            const final = Number(order.fee_is_final) === 1;
+            const fee = final ? Number(order.admin_fee) : 0;
+            const net = gross - Number(order.refund_amount) - Number(order.seller_voucher) - fee;
+            const channel = String(order.channel) as keyof typeof channelClass;
+            return (
+              <tr class="hover:bg-white/50 transition-colors duration-state-change">
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md"><span class="font-body text-mono-md text-light-on-surface">{String(order.order_no)}</span></td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md"><span class="font-body text-body-md text-light-on-surface-variant">{formatDateShort(String(order.order_date))}</span></td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md"><span class={`font-label text-label-md ${channelClass(channel)}`}>{CHANNEL_LABEL[channel] ?? channel}</span></td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md"><span class="block max-w-[180px] truncate font-body text-body-md text-light-on-surface" title={String(order.customer_name ?? '')}>{String(order.customer_name || '–')}</span></td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md"><span class="block max-w-[320px] truncate font-body text-body-md text-light-on-surface-variant" title={String(order.items_desc ?? '')}>{String(order.items_desc || '–')}</span></td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-body text-mono-md text-light-on-surface">{formatRupiah(gross)}</span></td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-body text-mono-md text-light-error">{fee ? `- ${formatRupiah(fee)}` : 'Rp 0'}</span></td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-body text-mono-md text-light-secondary">{formatRupiah(net)}</span></td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md">
+                  <div class="flex flex-row items-center gap-gutter-xs">
+                    <span class={`inline-flex items-center px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm ${statusClass(String(order.status))}`}>{salesStatusLabel(String(order.status), order.payout_amount)}</span>
+                    {!final && <span class="font-label text-label-sm text-light-outline">Belum cair</span>}
+                  </div>
+                </td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md">
+                  <button type="button" data-edit-id={String(order.id)} class="liquid-pill rounded-full px-gutter-sm py-gutter-xs text-light-primary font-label text-label-md hover:bg-white/90">Ubah</button>
+                </td>
+              </tr>
+            );
+          }) : (
+            <tr><td colspan="10" class="whitespace-nowrap px-gutter-md py-gutter-xl text-center font-body text-body-md text-light-on-surface-variant">Belum ada penjualan pada periode ini. Catat order atau impor laporan marketplace.</td></tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="md:hidden flex flex-col gap-gutter-sm">
+      {rows.length ? rows.map((order) => {
+        const gross = Number(order.gross_amount);
+        const final = Number(order.fee_is_final) === 1;
+        const fee = final ? Number(order.admin_fee) : 0;
+        const net = gross - Number(order.refund_amount) - Number(order.seller_voucher) - fee;
+        const channel = String(order.channel) as keyof typeof channelClass;
+        return (
+          <article class="liquid-glass rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="font-body text-mono-sm text-light-on-surface tabular-nums truncate">{String(order.order_no)}</span>
+                <span class={`px-gutter-xs py-0.5 rounded-full font-label text-label-sm shrink-0 ${channelClass(channel)}`}>{CHANNEL_LABEL[channel] ?? channel}</span>
+              </div>
+              <span class={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm shrink-0 ${statusClass(String(order.status))}`}>{salesStatusLabel(String(order.status), order.payout_amount)}</span>
+            </div>
+            <div class="flex flex-col gap-gutter-sm">
+              <p class="font-title text-title-md text-light-on-surface truncate" title={String(order.items_desc ?? '')}>{String(order.items_desc || '–')}</p>
+              <p class="font-body text-label-md text-light-on-surface-variant">{formatDateShort(String(order.order_date))} · {String(order.customer_name || '–')}</p>
+              {!final && <p class="font-label text-label-sm text-light-outline">Belum cair · estimasi fee 90 hari</p>}
+            </div>
+            <div class="pt-gutter-xs border-t border-white/70 flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Bruto</span>
+                  <span class="font-body text-mono-sm text-light-on-surface tabular-nums">{formatRupiah(gross)}</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Admin</span>
+                  <span class="font-body text-mono-sm text-light-error tabular-nums">{fee ? `- ${formatRupiah(fee)}` : 'Rp 0'}</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Bersih</span>
+                  <span class="font-body text-mono-sm text-light-secondary tabular-nums">{formatRupiah(net)}</span>
+                </div>
+              </div>
+              <button type="button" data-edit-id={String(order.id)} class="px-gutter-sm py-gutter-xs liquid-pill rounded-full text-light-primary font-label text-label-md shrink-0">Ubah</button>
+            </div>
+          </article>
+        );
+      }) : (
+        <p class="liquid-pill rounded-md p-gutter-md text-center font-body text-body-md text-light-on-surface-variant">Belum ada penjualan pada periode ini. Catat order atau impor laporan marketplace.</p>
+      )}
+    </div>
+
+    {total > 0 && (
+      <nav aria-label="Halaman penjualan" class="flex flex-wrap items-center justify-between gap-gutter-md font-label text-label-md text-light-on-surface-variant">
+        <span>Menampilkan {rows.length} dari {total} order</span>
+        <div class="flex items-center gap-gutter-sm">
+          {page > 1 && <a href={href({ page: page - 1 })} class="glass-button--secondary">Sebelumnya</a>}
+          <span>Halaman {page} / {pages}</span>
+          {page < pages && <a href={href({ page: page + 1 })} class="glass-button--secondary">Berikutnya</a>}
+        </div>
+      </nav>
+    )}
+  </section>
+
+</Layout>
+
+<SalesEditModal />

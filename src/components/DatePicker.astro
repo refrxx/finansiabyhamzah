@@ -1,0 +1,311 @@
+---
+import Icon from './Icon.astro';
+import { formatDate, todayISO } from '../lib/date';
+
+interface Props {
+  name: string;
+  label: string;
+  value?: string;
+  required?: boolean;
+  wrapperClass?: string;
+}
+
+const { name, label, value = todayISO(), required = false, wrapperClass = '' } = Astro.props;
+const initial = value || todayISO();
+---
+
+<div data-date-picker class:list={['date-picker flex flex-col gap-gutter-xs', wrapperClass]}>
+  <span class="font-label text-label-md text-light-on-surface">{label}</span>
+
+  <button
+    type="button"
+    data-date-trigger
+    aria-haspopup="dialog"
+    aria-expanded="false"
+    aria-label={`Pilih tanggal: ${label}`}
+    class="date-picker-trigger w-full min-h-10 rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm text-left"
+  >
+    <span data-date-display class="font-mono text-mono-md text-light-on-surface tabular-nums">{formatDate(initial, true)}</span>
+    <Icon name="calendar_today" class="text-title-md text-light-primary shrink-0" aria-hidden="true" />
+  </button>
+
+  <input
+    type="date"
+    data-date-native
+    aria-label={`Tanggal: ${label}`}
+    value={initial}
+    class="date-picker-native field font-mono text-mono-md tabular-nums"
+  />
+
+  <input type="hidden" name={name} value={initial} required={required} data-date-input />
+
+  <section
+    data-date-popover
+    class="date-picker-popover hidden fixed z-[60] w-[19rem] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-xl border border-light-outline-variant/60 bg-white p-gutter-md shadow-2xl flex flex-col gap-gutter-md"
+    role="dialog"
+    aria-label="Pemilih tanggal"
+  >
+    <header class="flex items-center justify-between gap-gutter-sm">
+      <button type="button" data-date-prev aria-label="Bulan sebelumnya" class="w-8 h-8 rounded-full bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant">
+        <Icon name="chevron_left" class="text-title-md" aria-hidden="true" />
+      </button>
+      <span data-date-month class="font-title text-title-md text-light-on-surface"></span>
+      <button type="button" data-date-next aria-label="Bulan berikutnya" class="w-8 h-8 rounded-full bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant">
+        <Icon name="chevron_right" class="text-title-md" aria-hidden="true" />
+      </button>
+    </header>
+
+    <div class="grid grid-cols-7 gap-gutter-xs text-center">
+      <span class="font-label text-label-sm text-light-on-surface-variant py-1">Sen</span>
+      <span class="font-label text-label-sm text-light-on-surface-variant py-1">Sel</span>
+      <span class="font-label text-label-sm text-light-on-surface-variant py-1">Rab</span>
+      <span class="font-label text-label-sm text-light-on-surface-variant py-1">Kam</span>
+      <span class="font-label text-label-sm text-light-on-surface-variant py-1">Jum</span>
+      <span class="font-label text-label-sm text-light-on-surface-variant py-1">Sab</span>
+      <span class="font-label text-label-sm text-light-error py-1">Min</span>
+    </div>
+
+    <div data-date-grid class="grid grid-cols-7 gap-gutter-xs text-center"></div>
+
+    <div class="pt-gutter-sm border-t border-light-outline-variant/40 flex items-center gap-gutter-xs">
+      <button type="button" data-preset="today" class="date-preset">Hari Ini</button>
+      <button type="button" data-preset="yesterday" class="date-preset">Kemarin</button>
+      <button type="button" data-preset="endOfMonth" class="date-preset">Akhir Bulan</button>
+    </div>
+
+    <footer class="pt-gutter-sm border-t border-light-outline-variant/60 flex items-center justify-end gap-gutter-xs">
+      <button type="button" data-date-cancel class="px-gutter-md py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low">Batal</button>
+      <button type="button" data-date-apply class="px-gutter-md py-1.5 rounded-full bg-gradient-to-b from-dark-inverse-primary via-brand-blue to-light-primary text-light-on-primary font-label text-label-md shadow-sm hover:opacity-95">Terapkan</button>
+    </footer>
+  </section>
+</div>
+
+<style>
+  .date-picker-native {
+    display: none;
+  }
+
+  @media (max-width: 639px) {
+    .date-picker-trigger {
+      display: none !important;
+    }
+
+    .date-picker-native {
+      display: block;
+    }
+
+    :global(.date-picker-popover) {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  import { todayISO } from '../lib/date';
+  import { displayDate, monthCells, parseISO, presetISO, shiftMonth, syncDatePickers } from '../lib/date-picker';
+  import type { DatePreset } from '../lib/date-picker';
+
+  const MONTHS = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  ];
+
+  type Picker = {
+    root: HTMLElement;
+    input: HTMLInputElement;
+    native: HTMLInputElement;
+    required: boolean;
+    trigger: HTMLButtonElement;
+    display: HTMLElement;
+    popover: HTMLElement;
+    monthLabel: HTMLElement;
+    grid: HTMLElement;
+    current: string;
+    pending: string;
+    year: number;
+    month: number;
+  };
+
+  const pickers = new Map<HTMLElement, Picker>();
+  let lastOpened = 0;
+
+  function render(picker: Picker) {
+    picker.monthLabel.textContent = `${MONTHS[picker.month - 1]} ${picker.year}`;
+    picker.grid.innerHTML = monthCells(picker.year, picker.month).map((cell) => {
+      if (cell.muted) {
+        return `<span class="date-day date-day--muted" aria-hidden="true">${cell.day}</span>`;
+      }
+      const classes = ['date-day'];
+      if (cell.sunday) classes.push('date-day--sunday');
+      if (cell.iso === picker.current) classes.push('date-day--selected');
+      else if (cell.iso === picker.pending) classes.push('date-day--pending');
+      return `<button type="button" class="${classes.join(' ')}" data-day="${cell.iso}" aria-label="Pilih ${cell.iso}" aria-pressed="${cell.iso === picker.current}">${cell.day}</button>`;
+    }).join('');
+  }
+
+  function close(picker: Picker) {
+    picker.popover.classList.add('hidden');
+    picker.trigger.setAttribute('aria-expanded', 'false');
+    picker.pending = picker.current;
+  }
+
+  function position(picker: Picker) {
+    const rect = picker.trigger.getBoundingClientRect();
+    const width = Math.min(304, window.innerWidth - 32);
+    const height = picker.popover.offsetHeight;
+    const left = Math.min(Math.max(16, rect.left), window.innerWidth - width - 16);
+    const below = rect.bottom + 8;
+    picker.popover.style.width = `${width}px`;
+    picker.popover.style.left = `${left}px`;
+    picker.popover.style.top = below + height <= window.innerHeight - 16
+      ? `${below}px`
+      : `${Math.max(16, rect.top - height - 8)}px`;
+  }
+
+  function open(picker: Picker) {
+    pickers.forEach((other) => { if (other !== picker) close(other); });
+    picker.current = picker.input.value || todayISO();
+    picker.pending = picker.current;
+    const parts = parseISO(picker.current);
+    picker.year = parts.year;
+    picker.month = parts.month;
+    picker.display.textContent = displayDate(picker.current);
+    render(picker);
+    picker.popover.classList.remove('hidden');
+    position(picker);
+    picker.trigger.setAttribute('aria-expanded', 'true');
+    lastOpened = Date.now();
+  }
+
+  const mobileQuery = window.matchMedia('(max-width: 639px)');
+
+  function applyMode() {
+    pickers.forEach((picker) => {
+      picker.native.required = mobileQuery.matches && picker.required;
+      if (mobileQuery.matches) {
+        close(picker);
+        picker.native.value = picker.input.value;
+      }
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-date-picker]').forEach((root) => {
+    const input = root.querySelector<HTMLInputElement>('[data-date-input]');
+    const native = root.querySelector<HTMLInputElement>('[data-date-native]');
+    const trigger = root.querySelector<HTMLButtonElement>('[data-date-trigger]');
+    const display = root.querySelector<HTMLElement>('[data-date-display]');
+    const popover = root.querySelector<HTMLElement>('[data-date-popover]');
+    const monthLabel = root.querySelector<HTMLElement>('[data-date-month]');
+    const grid = root.querySelector<HTMLElement>('[data-date-grid]');
+    if (!input || !native || !trigger || !display || !popover || !monthLabel || !grid) return;
+
+    const initial = parseISO(input.value || todayISO());
+    const picker: Picker = {
+      root, input, native, required: input.required, trigger, display, popover, monthLabel, grid,
+      current: input.value || todayISO(),
+      pending: input.value || todayISO(),
+      year: initial.year,
+      month: initial.month,
+    };
+    native.value = input.value;
+    pickers.set(root, picker);
+    render(picker);
+    // Portal: lepas dari overlay modal yang punya backdrop-blur + overflow-y-auto.
+    document.body.appendChild(popover);
+
+    input.addEventListener('datepicker:sync', () => {
+      const iso = input.value || todayISO();
+      const parts = parseISO(iso);
+      picker.current = iso;
+      picker.pending = iso;
+      picker.year = parts.year;
+      picker.month = parts.month;
+      picker.native.value = iso;
+      picker.display.textContent = displayDate(iso);
+      render(picker);
+      close(picker);
+    });
+
+    const syncFromNative = () => {
+      input.value = native.value;
+      input.dispatchEvent(new CustomEvent('datepicker:sync'));
+    };
+    native.addEventListener('input', syncFromNative);
+    native.addEventListener('change', syncFromNative);
+
+    trigger.addEventListener('click', () => {
+      if (mobileQuery.matches) return;
+      if (popover.classList.contains('hidden')) open(picker);
+      else close(picker);
+    });
+
+    popover.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement;
+      if (target.closest('[data-date-prev]')) {
+        const next = shiftMonth(picker.year, picker.month, -1);
+        picker.year = next.year;
+        picker.month = next.month;
+        render(picker);
+        return;
+      }
+      if (target.closest('[data-date-next]')) {
+        const next = shiftMonth(picker.year, picker.month, 1);
+        picker.year = next.year;
+        picker.month = next.month;
+        render(picker);
+        return;
+      }
+      const day = target.closest<HTMLElement>('[data-day]');
+      if (day?.dataset.day) {
+        picker.pending = day.dataset.day;
+        render(picker);
+        return;
+      }
+      const preset = target.closest<HTMLElement>('[data-preset]');
+      if (preset?.dataset.preset) {
+        const iso = presetISO(preset.dataset.preset as DatePreset, { year: picker.year, month: picker.month });
+        picker.pending = iso;
+        const parts = parseISO(iso);
+        picker.year = parts.year;
+        picker.month = parts.month;
+        render(picker);
+        return;
+      }
+      if (target.closest('[data-date-cancel]')) return close(picker);
+      if (target.closest('[data-date-apply]')) {
+        picker.current = picker.pending;
+        picker.input.value = picker.current;
+        picker.input.dispatchEvent(new Event('change', { bubbles: true }));
+        picker.display.textContent = displayDate(picker.current);
+        return close(picker);
+      }
+    });
+  });
+
+  mobileQuery.addEventListener('change', applyMode);
+  applyMode();
+
+  document.addEventListener('click', (event) => {
+    // composedPath() dihitung saat klik terjadi, jadi tetap benar walau
+    // elemen target sudah dicopot dari DOM oleh render() (grid.innerHTML).
+    const inside = event.composedPath().some(
+      (node) =>
+        node instanceof HTMLElement &&
+        (node.hasAttribute('data-date-picker') || node.hasAttribute('data-date-popover')),
+    );
+    if (inside) return;
+    pickers.forEach(close);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') pickers.forEach(close);
+  });
+
+  window.addEventListener('scroll', () => {
+    if (Date.now() - lastOpened < 150) return;
+    pickers.forEach(close);
+  }, true);
+  window.addEventListener('resize', () => pickers.forEach(close));
+
+  syncDatePickers();
+</script>

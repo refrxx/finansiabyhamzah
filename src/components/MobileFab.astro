@@ -1,0 +1,13 @@
+---
+import Icon from './Icon.astro';
+// Tombol tambah mobile: di luar bottom nav, melayang di kanan bawah layar.
+---
+
+<button
+  type="button"
+  data-open-sheet
+  aria-label="Catat penjualan atau impor"
+  class="mobile-fab lg:hidden fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-gutter-md z-30 w-12 h-12 rounded-full text-light-on-primary shadow-lg ring-4 ring-white flex items-center justify-center"
+>
+  <Icon name="add" class="text-title-lg" aria-hidden="true" />
+</button>

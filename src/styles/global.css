@@ -1,0 +1,684 @@
+@import "tailwindcss";
+
+/* Design tokens diambil 1:1 dari tailwind.config di /design/*.html */
+@theme {
+  --color-brand-blue: #1A5FB4;
+  --color-hf-blue-light: #2F7AD1;
+  --color-sky-tint: #CBE8FA;
+
+  --color-light-primary: #1A5FB4;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #1E4E96;
+  --color-light-on-primary-container: #A5C2FF;
+  --color-light-secondary: #006A61;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #86F2E4;
+  --color-light-on-secondary-container: #006F66;
+  --color-light-tertiary: #592D00;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #7B4000;
+  --color-light-on-tertiary-container: #FFB070;
+  --color-light-error: #BF0715;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000B;
+  --color-light-background: #F8F9FF;
+  --color-light-on-background: #0B1C30;
+  --color-light-surface: #F8F9FF;
+  --color-light-surface-dim: #CBDBF5;
+  --color-light-surface-bright: #F8F9FF;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #EFF4FF;
+  --color-light-surface-container: #E5EEFF;
+  --color-light-surface-container-high: #DCE9FF;
+  --color-light-surface-container-highest: #D3E4FE;
+  --color-light-on-surface: #0B1C30;
+  --color-light-surface-variant: #DFE2EF;
+  --color-light-on-surface-variant: #434751;
+  --color-light-outline: #737782;
+  --color-light-outline-variant: #C3C6D2;
+  --color-light-inverse-surface: #213145;
+  --color-light-inverse-on-surface: #EAF1FF;
+  --color-light-inverse-primary: #ACC7FF;
+  --color-light-shadow: #000000;
+  --color-light-scrim: #000000;
+
+  --color-dark-primary: #ACC7FF;
+  --color-dark-on-primary: #002F68;
+  --color-dark-primary-container: #1E4E96;
+  --color-dark-on-primary-container: #A5C2FF;
+  --color-dark-secondary: #6BD8CB;
+  --color-dark-on-secondary: #003732;
+  --color-dark-secondary-container: #29A195;
+  --color-dark-on-secondary-container: #001D1A;
+  --color-dark-tertiary: #FFB77D;
+  --color-dark-on-tertiary: #4D2600;
+  --color-dark-tertiary-container: #7B4000;
+  --color-dark-on-tertiary-container: #FFB070;
+  --color-dark-error: #FFB4AB;
+  --color-dark-on-error: #690005;
+  --color-dark-error-container: #93000B;
+  --color-dark-on-error-container: #FFDAD6;
+  --color-dark-background: #031427;
+  --color-dark-on-background: #D3E4FE;
+  --color-dark-surface: #031427;
+  --color-dark-surface-dim: #031427;
+  --color-dark-surface-bright: #2A3A4F;
+  --color-dark-surface-container-lowest: #000F21;
+  --color-dark-surface-container-low: #0B1C30;
+  --color-dark-surface-container: #102034;
+  --color-dark-surface-container-high: #1B2B3F;
+  --color-dark-surface-container-highest: #26364A;
+  --color-dark-on-surface: #D3E4FE;
+  --color-dark-surface-variant: #434751;
+  --color-dark-on-surface-variant: #C3C6D2;
+  --color-dark-outline: #8D909C;
+  --color-dark-outline-variant: #434751;
+  --color-dark-inverse-surface: #D3E4FE;
+  --color-dark-inverse-on-surface: #213145;
+  --color-dark-inverse-primary: #315DA6;
+  --color-dark-shadow: #000000;
+  --color-dark-scrim: #000000;
+
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 48px;
+  --spacing-page-margin: 32px;
+
+  --font-display: "Parkinsans", sans-serif;
+  --font-headline: "Parkinsans", sans-serif;
+  --font-title: "Parkinsans", sans-serif;
+  --font-body: "DM Sans", sans-serif;
+  --font-label: "DM Sans", sans-serif;
+  --font-mono: "DM Sans", sans-serif;
+
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 44px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg-mobile: 28px;
+  --text-display-lg-mobile--line-height: 36px;
+  --text-display-lg-mobile--letter-spacing: -0.25px;
+  --text-display-lg-mobile--font-weight: 700;
+  --text-headline-lg: 28px;
+  --text-headline-lg--line-height: 36px;
+  --text-headline-lg--letter-spacing: -0.25px;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-md: 22px;
+  --text-headline-md--line-height: 28px;
+  --text-headline-md--font-weight: 600;
+  --text-title-lg: 18px;
+  --text-title-lg--line-height: 24px;
+  --text-title-lg--font-weight: 600;
+  --text-title-md: 15px;
+  --text-title-md--line-height: 22px;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 15px;
+  --text-body-lg--line-height: 22px;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0.1px;
+  --text-label-lg--font-weight: 600;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.2px;
+  --text-label-md--font-weight: 600;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.2px;
+  --text-label-sm--font-weight: 500;
+  --text-mono-md: 14px;
+  --text-mono-md--line-height: 20px;
+  --text-mono-md--font-weight: 500;
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--font-weight: 500;
+
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+  --duration-state-change: 120ms;
+  --duration-surface-enter: 220ms;
+  --duration-surface-exit: 150ms;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-light-surface text-light-on-surface font-body antialiased; }
+}
+
+/* Satu sumber gaya untuk semua input/select/textarea di aplikasi. */
+@layer components {
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    padding: var(--spacing-gutter-sm) var(--spacing-gutter-md);
+    border: 1px solid var(--color-light-outline-variant);
+    border-radius: var(--radius-md);
+    background: var(--color-light-surface-container-lowest);
+    color: var(--color-light-on-surface);
+    font-family: var(--font-body);
+    font-size: var(--text-body-md);
+    line-height: var(--text-body-md--line-height);
+    transition: border-color var(--duration-state-change) var(--ease-state-change),
+      box-shadow var(--duration-state-change) var(--ease-state-change);
+  }
+
+  .field::placeholder {
+    color: var(--color-light-on-surface-variant);
+    opacity: 1;
+  }
+
+  .field:focus {
+    outline: none;
+    border-color: var(--color-light-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-light-primary) 14%, transparent);
+  }
+
+  .field[aria-invalid="true"], .field.is-error {
+    border-color: var(--color-light-error);
+  }
+
+  .field[aria-invalid="true"]:focus, .field.is-error:focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-light-error) 14%, transparent);
+  }
+
+  .field:disabled {
+    background: var(--color-light-surface-container);
+    color: var(--color-light-on-surface-variant);
+    cursor: not-allowed;
+  }
+
+  .field[type="checkbox"], .field[type="radio"] {
+    width: 16px;
+    height: 16px;
+    min-height: 0;
+    padding: 0;
+    border-color: var(--color-light-outline);
+    border-radius: var(--radius-sm);
+    accent-color: var(--color-light-primary);
+  }
+
+  .field[type="file"] {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .hpp-input {
+    width: 140px;
+    max-width: 100%;
+    min-height: 32px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    text-align: right;
+  }
+
+  .field::file-selector-button {
+    margin-right: var(--spacing-gutter-sm);
+    padding: 4px var(--spacing-gutter-sm);
+    border: 1px solid var(--color-light-outline-variant);
+    border-radius: var(--radius-sm);
+    background: var(--color-light-surface-container-low);
+    color: var(--color-light-on-surface);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  /* Aurora Pastel Glass — satu sumber gaya kaca untuk seluruh aplikasi. */
+  .aurora-canvas {
+    background:
+      linear-gradient(180deg, #e6ebf0 0%, #ecf5ff 100%),
+      linear-gradient(180deg, #E8F4FD 0%, #F4F8FF 55%, #DCEEFF 100%);
+    background-attachment: fixed;
+  }
+
+  .liquid-glass {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 30px rgba(26, 95, 180, 0.08);
+  }
+
+  .liquid-pill {
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 4px 14px rgba(26, 95, 180, 0.06);
+  }
+
+  .glass-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-gutter-sm);
+    padding: var(--spacing-gutter-sm) var(--spacing-gutter-md);
+    border-radius: 9999px;
+    background: linear-gradient(180deg, var(--color-hf-blue-light) 0%, var(--color-light-primary) 100%);
+    color: var(--color-light-on-primary);
+    font-family: var(--font-label);
+    font-size: var(--text-label-lg);
+    line-height: var(--text-label-lg--line-height);
+    letter-spacing: var(--text-label-lg--letter-spacing);
+    font-weight: 600;
+    box-shadow: 0 10px 24px -8px rgba(26, 95, 180, 0.6);
+    transition: filter var(--duration-state-change) var(--ease-state-change),
+      transform var(--duration-state-change) var(--ease-state-change);
+  }
+
+  .glass-button:hover { filter: brightness(1.06); }
+  .glass-button:active { transform: translateY(1px); }
+  .glass-button--compact {
+    padding: var(--spacing-gutter-xs) var(--spacing-gutter-sm);
+    font-size: var(--text-label-md);
+    line-height: var(--text-label-md--line-height);
+    border-radius: 9999px;
+  }
+
+  .glass-button--secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-gutter-xs);
+    padding: var(--spacing-gutter-sm) var(--spacing-gutter-md);
+    border-radius: 9999px;
+    background: var(--color-light-surface-container);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    border: 1px solid color-mix(in srgb, var(--color-light-primary) 20%, white);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(26, 95, 180, 0.12);
+    color: var(--color-light-primary);
+    font-family: var(--font-label);
+    font-size: var(--text-label-lg);
+    line-height: var(--text-label-lg--line-height);
+    letter-spacing: var(--text-label-lg--letter-spacing);
+    font-weight: 600;
+    transition: background var(--duration-state-change) var(--ease-state-change);
+  }
+
+  .glass-button--secondary:hover { background: var(--color-sky-tint); }
+
+  .glass-chip {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--color-light-on-primary);
+    box-shadow: 0 4px 10px rgba(26, 95, 180, 0.18);
+  }
+
+  .glass-chip--primary { background: linear-gradient(180deg, var(--color-hf-blue-light), var(--color-light-primary)); }
+  .glass-chip--secondary { background: linear-gradient(135deg, var(--color-light-secondary), var(--color-light-primary)); }
+  .glass-chip--error { background: linear-gradient(135deg, var(--color-light-error), var(--color-light-tertiary)); }
+  .glass-chip--tertiary { background: linear-gradient(135deg, var(--color-light-tertiary-container), var(--color-light-tertiary)); }
+
+  .glass-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px var(--spacing-gutter-sm);
+    border-radius: 9999px;
+    background: var(--color-light-secondary-container);
+    color: var(--color-light-on-secondary-container);
+    font-family: var(--font-label);
+    font-size: var(--text-label-sm);
+    line-height: var(--text-label-sm--line-height);
+    letter-spacing: var(--text-label-sm--letter-spacing);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .glass-badge--neutral { background: var(--color-light-surface-container); color: var(--color-light-primary); }
+  .glass-badge--error { background: var(--color-light-error-container); color: var(--color-light-on-error-container); }
+  .glass-badge--primary { background: var(--color-light-primary); color: var(--color-light-on-primary); }
+  .glass-badge--up { background: var(--color-light-secondary-container); color: var(--color-light-on-secondary-container); }
+  .glass-badge--down { background: var(--color-light-error-container); color: var(--color-light-on-error-container); }
+
+  .date-picker-trigger:hover {
+    background: var(--color-light-surface-container-low);
+    border-color: color-mix(in srgb, var(--color-light-primary) 35%, var(--color-light-outline-variant));
+  }
+
+  .date-day {
+    width: 2.25rem;
+    height: 2.25rem;
+    margin: 0 auto;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono-sm);
+    line-height: var(--text-mono-sm--line-height);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-light-on-surface);
+    transition: background var(--duration-state-change) var(--ease-state-change),
+      filter var(--duration-state-change) var(--ease-state-change);
+  }
+
+  .date-day:hover { background: var(--color-light-surface-container); }
+  .date-day--muted { color: var(--color-light-outline-variant); pointer-events: none; }
+  .date-day--sunday { color: var(--color-light-error); }
+
+  .date-day--pending {
+    background: var(--color-light-surface-container-low);
+    border-color: var(--color-brand-blue);
+    color: var(--color-light-primary);
+  }
+
+  .date-day--selected {
+    background: linear-gradient(180deg, var(--color-hf-blue-light), var(--color-light-primary));
+    color: var(--color-light-on-primary);
+    box-shadow: 0 2px 6px rgba(26, 95, 180, 0.28);
+  }
+
+  .date-day--selected:hover { filter: brightness(1.06); }
+
+  .date-preset {
+    padding: 2px var(--spacing-gutter-sm);
+    border-radius: 9999px;
+    background: var(--color-light-surface-container-low);
+    color: var(--color-light-primary);
+    font-family: var(--font-label);
+    font-size: var(--text-label-sm);
+    line-height: var(--text-label-sm--line-height);
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background var(--duration-state-change) var(--ease-state-change);
+  }
+
+  .date-preset:hover { background: var(--color-light-surface-container); }
+
+  .channel-box {
+    border: 1px solid var(--color-light-outline-variant);
+    background: var(--color-light-surface-container-lowest);
+    transition: background var(--duration-state-change) var(--ease-state-change),
+      border-color var(--duration-state-change) var(--ease-state-change);
+  }
+
+  .channel-box:hover { background: var(--color-light-surface-container-low); }
+
+  .channel-box[aria-pressed="true"] {
+    border: 2px solid var(--color-brand-blue);
+    background: var(--color-light-surface-container-low);
+    box-shadow: 0 2px 10px rgba(26, 95, 180, 0.12);
+  }
+
+  .progress-track {
+    height: 8px;
+    border-radius: 9999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.78);
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, var(--color-hf-blue-light), var(--color-light-primary));
+  }
+
+  .progress-fill--secondary { background: linear-gradient(90deg, var(--color-light-secondary), var(--color-light-primary)); }
+  .progress-fill--tertiary { background: linear-gradient(90deg, var(--color-brand-blue), var(--color-light-tertiary)); }
+  .progress-fill--error { background: linear-gradient(90deg, var(--color-light-tertiary), var(--color-light-error)); }
+
+  .ring-track, .ring-value {
+    fill: none;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+  }
+
+  .ring-track { stroke: var(--color-light-surface-container); }
+  .ring-value--secondary { stroke: var(--color-light-secondary); }
+  .ring-value--primary { stroke: var(--color-light-primary); }
+  .ring-value--tertiary { stroke: var(--color-light-tertiary); }
+
+  .glass-tabs a {
+    border-radius: 9999px;
+  }
+
+  .glass-tabs a[aria-selected="true"] {
+    background: var(--color-sky-tint);
+    border-color: color-mix(in srgb, var(--color-light-primary) 24%, white);
+    color: var(--color-light-primary);
+    box-shadow: 0 2px 10px rgba(26, 95, 180, 0.16);
+  }
+
+  .glass-select {
+    min-height: 36px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 4px 14px rgba(26, 95, 180, 0.06);
+  }
+
+  .glass-select:focus {
+    border-color: var(--color-light-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-light-primary) 14%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+}
+
+/* State interaksi eksplisit. Rule baru di luar layer agar tidak menimpa deklarasi styling existing. */
+.glass-button--nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-gutter-sm);
+  padding: var(--spacing-gutter-sm) var(--spacing-gutter-md);
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: linear-gradient(in oklab, var(--color-hf-blue-light) 0%, var(--color-light-primary) 100%);
+  color: var(--color-light-on-primary);
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  line-height: var(--text-label-lg--line-height);
+  letter-spacing: var(--text-label-lg--letter-spacing);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(11, 28, 48, 0.08);
+  transition: filter var(--duration-state-change) var(--ease-state-change),
+    transform var(--duration-state-change) var(--ease-state-change);
+}
+
+.glass-button--nav:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.glass-button--nav:active { transform: translateY(1px); filter: brightness(1); }
+
+.glass-button--nav.is-muted {
+  background: var(--color-light-surface-variant);
+  border-color: var(--color-light-outline-variant);
+  color: var(--color-light-on-surface);
+  box-shadow: 0 1px 2px rgba(11, 28, 48, 0.06);
+}
+
+.glass-button--nav.is-muted:hover {
+  background: var(--color-light-outline-variant);
+  filter: none;
+}
+
+.glass-button { transition: filter var(--duration-state-change) var(--ease-state-change), transform var(--duration-state-change) var(--ease-state-change); }
+.glass-button:hover { transform: translateY(-1px); }
+.glass-button:active { transform: translateY(1px); filter: brightness(1); }
+.glass-button:disabled,
+.glass-button--secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: none;
+  transform: none;
+  box-shadow: none;
+}
+
+.glass-button--secondary { transition: background var(--duration-state-change) var(--ease-state-change), border-color var(--duration-state-change) var(--ease-state-change), color var(--duration-state-change) var(--ease-state-change), transform var(--duration-state-change) var(--ease-state-change); }
+.glass-button--secondary:hover {
+  border-color: color-mix(in srgb, var(--color-light-primary) 36%, white);
+  color: var(--color-light-primary);
+  transform: translateY(-1px);
+}
+.glass-button--secondary:active { transform: translateY(1px); }
+
+nav a[aria-current="page"] { transition: filter var(--duration-state-change) var(--ease-state-change), transform var(--duration-state-change) var(--ease-state-change); }
+nav a[aria-current="page"]:hover { filter: brightness(1.08); transform: translateY(-1px); }
+nav a:not([aria-current="page"]):hover { transform: translateY(-1px); }
+nav a:active { transform: translateY(1px); }
+
+.glass-tabs a { transition: background var(--duration-state-change) var(--ease-state-change), color var(--duration-state-change) var(--ease-state-change), box-shadow var(--duration-state-change) var(--ease-state-change), transform var(--duration-state-change) var(--ease-state-change); }
+.glass-tabs a:not([aria-selected="true"]):hover {
+  background: color-mix(in srgb, var(--color-sky-tint) 60%, white);
+  color: var(--color-light-primary);
+  transform: translateY(-1px);
+}
+.glass-tabs a[aria-selected="true"]:hover { box-shadow: 0 4px 14px rgba(26, 95, 180, 0.22); }
+
+button.liquid-pill { transition: background var(--duration-state-change) var(--ease-state-change), color var(--duration-state-change) var(--ease-state-change), box-shadow var(--duration-state-change) var(--ease-state-change), transform var(--duration-state-change) var(--ease-state-change); }
+button.liquid-pill:hover {
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--color-light-primary);
+  box-shadow: 0 6px 14px -6px rgba(26, 95, 180, 0.45);
+  transform: translateY(-1px);
+}
+button.liquid-pill:active { transform: translateY(1px); }
+
+button[aria-label^="Tutup"] { transition: background var(--duration-state-change) var(--ease-state-change), color var(--duration-state-change) var(--ease-state-change), transform var(--duration-state-change) var(--ease-state-change); }
+button[aria-label^="Tutup"]:hover {
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--color-light-primary);
+  transform: scale(1.06);
+}
+button[aria-label^="Tutup"]:active { transform: scale(0.94); }
+
+button.border-light-error { transition: background var(--duration-state-change) var(--ease-state-change), border-color var(--duration-state-change) var(--ease-state-change), color var(--duration-state-change) var(--ease-state-change), transform var(--duration-state-change) var(--ease-state-change); }
+button.border-light-error:hover {
+  background: color-mix(in srgb, var(--color-light-error) 10%, white);
+  color: var(--color-light-on-error-container);
+  transform: translateY(-1px);
+}
+button.border-light-error:active { transform: translateY(1px); }
+
+.glass-select:not(:focus):hover {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: color-mix(in srgb, var(--color-light-primary) 32%, white);
+}
+
+.glass-button:focus-visible,
+.glass-button--secondary:focus-visible,
+.glass-button--nav:focus-visible,
+.glass-tabs a:focus-visible,
+nav a:focus-visible,
+button.liquid-pill:focus-visible,
+button[aria-label^="Tutup"]:focus-visible,
+button.border-light-error:focus-visible,
+.glass-select:focus-visible {
+  outline: 2px solid var(--color-light-primary);
+  outline-offset: 2px;
+}
+
+/* Mobile shell — bottom nav, FAB, dan action sheet. */
+.bottom-nav-glass {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-top: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 -8px 28px rgba(26, 95, 180, 0.1);
+}
+
+.mobile-fab {
+  background: linear-gradient(in oklab, var(--color-hf-blue-light) 0%, var(--color-light-primary) 100%);
+  transition: filter var(--duration-state-change) var(--ease-state-change),
+    transform var(--duration-state-change) var(--ease-state-change);
+}
+
+.mobile-fab:hover { filter: brightness(1.08); transform: translateY(-2px) scale(1.03); }
+.mobile-fab:active { transform: translateY(0) scale(0.97); filter: brightness(1); }
+.mobile-fab:focus-visible { outline: 2px solid var(--color-light-primary); outline-offset: 3px; }
+
+.mobile-sheet-option { transition: filter var(--duration-state-change) var(--ease-state-change), background var(--duration-state-change) var(--ease-state-change), transform var(--duration-state-change) var(--ease-state-change); }
+.mobile-sheet-option--primary { background: linear-gradient(in oklab, var(--color-hf-blue-light) 0%, var(--color-light-primary) 100%); }
+.mobile-sheet-option:hover { transform: translateY(-1px); }
+.mobile-sheet-option--primary:hover { filter: brightness(1.08); }
+.mobile-sheet-option:not(.mobile-sheet-option--primary):hover { background: rgba(255, 255, 255, 0.96); }
+.mobile-sheet-option:focus-visible { outline: 2px solid var(--color-light-primary); outline-offset: 2px; }
+
+/* Mobile: backdrop-filter sering tidak konsisten di browser HP asli
+   (khususnya iOS Safari), jadi header dan bottom nav memakai solid. */
+@media (max-width: 1023px) {
+  header.liquid-glass,
+  .bottom-nav-glass {
+    background: var(--color-light-surface-container-lowest);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  header.liquid-glass {
+    border-color: var(--color-light-outline-variant);
+    box-shadow: 0 4px 16px rgba(26, 95, 180, 0.08);
+  }
+
+  .bottom-nav-glass {
+    border-top-color: var(--color-light-outline-variant);
+    box-shadow: 0 -6px 20px rgba(26, 95, 180, 0.12);
+  }
+}
+
+/* Tabel data: header solid biru tua, zebra biru tipis, divider biru per baris.
+   Di luar layer supaya menang atas utilitas warna/background bawaan. */
+.data-table {
+  border-collapse: collapse;
+}
+
+.data-table thead {
+  background: var(--color-light-primary-container);
+  border-bottom: 2px solid var(--color-hf-blue-light);
+}
+
+.data-table thead th {
+  color: var(--color-light-on-primary);
+  font-family: var(--font-label);
+  font-size: var(--text-title-md);
+  line-height: var(--text-title-md--line-height);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding-block: 12px;
+}
+
+.data-table thead th a,
+.data-table thead th span { color: inherit; }
+
+.data-table thead th a:hover {
+  color: var(--color-light-on-primary);
+  text-decoration: underline;
+}
+
+.data-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--color-sky-tint) 32%, transparent);
+}
+
+.data-table tbody td {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-hf-blue-light) 22%, transparent);
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.9);
+}

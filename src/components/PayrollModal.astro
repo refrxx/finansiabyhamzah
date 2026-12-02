@@ -1,0 +1,165 @@
+---
+import Icon from './Icon.astro';
+import DatePicker from './DatePicker.astro';
+
+interface EmployeeOption {
+  id: number | string;
+  name: string;
+  role: string;
+  base_salary: number | string;
+  allowance: number | string;
+  headcount: number | string;
+}
+interface Props {
+  employees: EmployeeOption[];
+  period: string;
+}
+const { employees, period } = Astro.props;
+---
+
+<div id="modal-payroll" data-period={period} class="hidden fixed inset-0 z-50 bg-light-scrim/50 backdrop-blur-sm flex items-center justify-center p-gutter-md" aria-hidden="true">
+  <div class="bg-white border border-light-outline-variant/50 shadow-xl rounded-xl max-w-3xl w-full p-gutter-lg flex flex-col gap-gutter-lg max-h-[92vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-gutter-md border-b border-light-outline-variant/60 pb-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 class="font-title text-title-lg text-light-on-surface">Hitung &amp; Cairkan Gaji</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant">Periode {period} · tanpa komisi · gaji bersih = pokok + tunjangan − potongan.</p>
+      </div>
+      <button type="button" data-close-payroll aria-label="Tutup" class="w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant shrink-0">
+        <Icon name="close" class="text-title-md" aria-hidden="true" />
+      </button>
+    </div>
+    <form id="form-payroll" class="flex flex-col gap-gutter-md">
+      <DatePicker name="transferDate" label="Tanggal Transfer" required wrapperClass="max-w-xs" />
+      <div class="w-full overflow-x-auto border border-light-outline-variant/60 bg-light-surface-container-lowest rounded-lg">
+        <table class="w-full text-left border-collapse text-body-md">
+          <thead class="bg-light-surface-container-low">
+            <tr>
+              <th class="px-gutter-sm py-gutter-sm font-label text-label-md">Karyawan</th>
+              <th class="px-gutter-sm py-gutter-sm text-right font-label text-label-md">Pokok</th>
+              <th class="px-gutter-sm py-gutter-sm text-right font-label text-label-md">Tunjangan</th>
+              <th class="px-gutter-sm py-gutter-sm text-right font-label text-label-md">Potongan</th>
+              <th class="px-gutter-sm py-gutter-sm text-right font-label text-label-md">Bersih</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant/60">
+            {employees.filter((e) => Number(e.headcount) > 0).map((employee) => (
+              <tr data-employee={String(employee.id)} data-base={String(employee.base_salary)} data-allowance={String(employee.allowance)}>
+                <td class="px-gutter-sm py-gutter-sm"><span class="font-body text-body-md">{employee.name}{employee.role ? ` · ${employee.role}` : ''}</span></td>
+                <td class="px-gutter-sm py-gutter-sm">
+                  <span class="relative block">
+                    <span class="font-mono text-mono-sm text-light-on-surface-variant absolute left-2 top-1/2 -translate-y-1/2">Rp</span>
+                    <input type="number" min="0" data-base-input value={String(employee.base_salary)} class="field w-32 pl-7 text-right font-mono text-mono-sm tabular-nums" />
+                  </span>
+                </td>
+                <td class="px-gutter-sm py-gutter-sm">
+                  <span class="relative block">
+                    <span class="font-mono text-mono-sm text-light-on-surface-variant absolute left-2 top-1/2 -translate-y-1/2">Rp</span>
+                    <input type="number" min="0" data-allowance-input value={String(employee.allowance)} class="field w-32 pl-7 text-right font-mono text-mono-sm tabular-nums" />
+                  </span>
+                </td>
+                <td class="px-gutter-sm py-gutter-sm">
+                  <span class="relative block">
+                    <span class="font-mono text-mono-sm text-light-on-surface-variant absolute left-2 top-1/2 -translate-y-1/2">Rp</span>
+                    <input type="number" min="0" value="0" data-deduction-input class="field w-32 pl-7 text-right font-mono text-mono-sm tabular-nums" />
+                  </span>
+                </td>
+                <td class="px-gutter-sm py-gutter-sm text-right font-body text-mono-sm" data-net>0</td>
+              </tr>
+            ))}
+            {!employees.length && (
+              <tr><td colspan="5" class="px-gutter-sm py-gutter-lg text-center font-body text-body-md text-light-on-surface-variant">Belum ada karyawan. Tambahkan karyawan terlebih dahulu.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div class="flex items-center justify-between px-gutter-sm font-label text-label-lg"><span>Total Gaji Bersih</span><span id="payroll-total" class="font-body text-mono-md">Rp 0</span></div>
+      <p id="payroll-error" class="hidden text-light-error font-label text-label-md"></p>
+      <footer class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant/60">
+        <span class="font-body text-label-md text-light-on-surface-variant">Potongan boleh diisi per karyawan sebelum disimpan.</span>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" data-close-payroll class="glass-button--secondary">Batal</button>
+          <button type="submit" class="glass-button">Simpan Draft Payroll</button>
+        </div>
+      </footer>
+    </form>
+  </div>
+</div>
+
+<script>
+  import { syncDatePickers } from '../lib/date-picker';
+  import { todayISO } from '../lib/date';
+  import { closeModal, openModal } from '../lib/motion';
+
+  const payrollModal = document.getElementById('modal-payroll');
+  const payrollForm = document.getElementById('form-payroll') as HTMLFormElement | null;
+  const payrollError = document.getElementById('payroll-error');
+  const payrollTotal = document.getElementById('payroll-total');
+  const number = new Intl.NumberFormat('id-ID');
+
+  function closePayroll() {
+    closeModal(payrollModal);
+  }
+
+  function recalc() {
+    let total = 0;
+    document.querySelectorAll('#modal-payroll tbody tr[data-employee]').forEach((row) => {
+      const base = Number((row.querySelector('[data-base-input]') as HTMLInputElement).value) || 0;
+      const allowance = Number((row.querySelector('[data-allowance-input]') as HTMLInputElement).value) || 0;
+      const deduction = Number((row.querySelector('[data-deduction-input]') as HTMLInputElement).value) || 0;
+      const net = Math.max(0, base + allowance - deduction);
+      total += net;
+      const cell = row.querySelector('[data-net]');
+      if (cell) cell.textContent = `Rp ${number.format(net)}`;
+    });
+    if (payrollTotal) payrollTotal.textContent = `Rp ${number.format(total)}`;
+  }
+
+  document.querySelectorAll('[data-open-payroll]').forEach((btn) => btn.addEventListener('click', () => {
+    payrollForm?.reset();
+    const date = payrollForm?.elements.namedItem('transferDate') as HTMLInputElement | null;
+    if (date) date.value = todayISO();
+    if (payrollForm) syncDatePickers(payrollForm);
+    recalc();
+    openModal(payrollModal);
+  }));
+  document.querySelectorAll('[data-close-payroll]').forEach((btn) => btn.addEventListener('click', closePayroll));
+  payrollModal?.addEventListener('input', recalc);
+
+  payrollForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const items = [...document.querySelectorAll('#modal-payroll tbody tr[data-employee]')].map((row) => {
+      const base = Number((row.querySelector('[data-base-input]') as HTMLInputElement).value) || 0;
+      const allowance = Number((row.querySelector('[data-allowance-input]') as HTMLInputElement).value) || 0;
+      const deduction = Number((row.querySelector('[data-deduction-input]') as HTMLInputElement).value) || 0;
+      return {
+        employeeId: Number((row as HTMLElement).dataset.employee),
+        base, allowance, deduction,
+        headcount: 1,
+      };
+    });
+    const transferDate = (payrollForm.elements.namedItem('transferDate') as HTMLInputElement).value;
+    const response = await fetch('/api/payroll', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ period: payrollModal?.getAttribute('data-period') ?? '', transferDate, items }),
+    });
+    const result = await response.json() as { error?: string };
+    if (!response.ok) {
+      if (payrollError) {
+        payrollError.textContent = result.error ?? 'Gagal menyimpan.';
+        payrollError.classList.remove('hidden');
+      }
+      return;
+    }
+    window.location.reload();
+  });
+
+  document.querySelectorAll('[data-payroll-paid]').forEach((btn) => btn.addEventListener('click', async () => {
+    const id = (btn as HTMLElement).dataset.payrollPaid;
+    if (!confirm('Cairkan payroll ini dan catat ke beban operasional?')) return;
+    const response = await fetch(`/api/payroll/${id}`, {
+      method: 'PATCH', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'cairkan', paidAt: new Date().toISOString().slice(0, 10) }),
+    });
+    if (response.ok) window.location.reload();
+  }));
+</script>

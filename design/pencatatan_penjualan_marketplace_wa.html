@@ -1,0 +1,441 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pencatatan Penjualan Marketplace &amp; WA — Hamzah Finance</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#1E4E96',
+        'sky-tint': '#CBE8FA',
+        'light-primary': '#003778',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1E4E96',
+        'light-on-primary-container': '#A5C2FF',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#006F66',
+        'light-tertiary': '#592D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#7B4000',
+        'light-on-tertiary-container': '#FFB070',
+        'light-error': '#BF0715',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000B',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#CBDBF5',
+        'light-surface-bright': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#DFE2EF',
+        'light-on-surface-variant': '#434751',
+        'light-outline': '#737782',
+        'light-outline-variant': '#C3C6D2',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#ACC7FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#ACC7FF',
+        'dark-on-primary': '#002F68',
+        'dark-primary-container': '#1E4E96',
+        'dark-on-primary-container': '#A5C2FF',
+        'dark-secondary': '#6BD8CB',
+        'dark-on-secondary': '#003732',
+        'dark-secondary-container': '#29A195',
+        'dark-on-secondary-container': '#001D1A',
+        'dark-tertiary': '#FFB77D',
+        'dark-on-tertiary': '#4D2600',
+        'dark-tertiary-container': '#7B4000',
+        'dark-on-tertiary-container': '#FFB070',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000B',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#031427',
+        'dark-on-background': '#D3E4FE',
+        'dark-surface': '#031427',
+        'dark-surface-dim': '#031427',
+        'dark-surface-bright': '#2A3A4F',
+        'dark-surface-container-lowest': '#000F21',
+        'dark-surface-container-low': '#0B1C30',
+        'dark-surface-container': '#102034',
+        'dark-surface-container-high': '#1B2B3F',
+        'dark-surface-container-highest': '#26364A',
+        'dark-on-surface': '#D3E4FE',
+        'dark-surface-variant': '#434751',
+        'dark-on-surface-variant': '#C3C6D2',
+        'dark-outline': '#8D909C',
+        'dark-outline-variant': '#434751',
+        'dark-inverse-surface': '#D3E4FE',
+        'dark-inverse-on-surface': '#213145',
+        'dark-inverse-primary': '#315DA6',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar App Shell -->
+    <aside class="w-full lg:w-64 shrink-0 bg-light-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant lg:min-h-[1024px] flex flex-col justify-between p-gutter-lg gap-gutter-lg" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <a href="../dashboard-ringkasan/DashboardRingkasan.html" class="flex items-center gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded">
+            <img src="data:image/png;base64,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" alt="Hamzah Quran" class="h-8 w-auto object-contain">
+          </a>
+          <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low text-light-primary font-label text-label-sm" data-design-text-token="label-sm">Akunting</span>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-row lg:flex-col gap-gutter-xs overflow-x-auto">
+          <a href="../dashboard-ringkasan/DashboardRingkasan.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Ringkasan</span>
+          </a>
+          <a href="../pencatatan-penjualan/PencatatanPenjualan.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container text-light-primary font-label text-label-lg whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">point_of_sale</span>
+            <span data-design-text-token="label-lg">Penjualan</span>
+          </a>
+          <a href="../laporan-laba-rugi/LaporanLabaRugi.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">monitoring</span>
+            <span data-design-text-token="label-lg">Laba Rugi</span>
+          </a>
+          <a href="../pembelian-dan-gaji/PembelianDanGaji.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg">Pembelian &amp; Gaji</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex items-center gap-gutter-sm pt-gutter-md border-t border-light-outline-variant">
+        <div class="w-9 h-9 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-label text-label-md shrink-0" data-design-text-token="label-md">HA</div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">Hamzah Admin</span>
+          <span class="font-body text-body-md text-light-on-surface-variant truncate" data-design-text-token="body-md">Pemilik &amp; Keuangan</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="h-20 px-gutter-lg lg:px-gutter-xl border-b border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <div class="flex flex-col">
+          <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Penjualan Marketplace &amp; WhatsApp</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant hidden sm:block" data-design-text-token="body-md">Catat order manual WhatsApp dan rekonsiliasi potongan admin Marketplace.</p>
+        </div>
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <label for="periode-select" class="sr-only">Pilih periode</label>
+          <select id="periode-select" class="rounded border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md py-gutter-sm pl-gutter-md pr-gutter-xl focus:border-light-primary focus:ring-light-primary">
+            <option selected>November 2026</option>
+            <option>Oktober 2026</option>
+            <option>September 2026</option>
+          </select>
+          <!-- COMPONENT: button-with-icon -->
+          <button type="button" onclick="document.getElementById(&#39;modal-catat&#39;).classList.remove(&#39;hidden&#39;)" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-brand-blue active:bg-light-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+            <span class="font-label text-label-lg whitespace-nowrap" data-design-text-token="label-lg">Catat Penjualan</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+        <!-- 3 Summary Cards -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-light-on-surface-variant" data-design-text-token="title-md">Omzet Marketplace</h2>
+              <span class="material-symbols-outlined text-light-primary text-title-lg" aria-hidden="true">storefront</span>
+            </header>
+            <p class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">Rp 98.400.000</p>
+            <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">132 order · Shopee, TikTok &amp; Tokopedia</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-light-on-surface-variant" data-design-text-token="title-md">Omzet WhatsApp</h2>
+              <span class="material-symbols-outlined text-light-secondary text-title-lg" aria-hidden="true">chat</span>
+            </header>
+            <p class="font-headline text-headline-lg text-light-secondary tabular-nums" data-design-text-token="headline-lg">Rp 44.450.000</p>
+            <p class="font-body text-body-md text-light-secondary" data-design-text-token="body-md">52 order · 0% biaya admin</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-light-on-surface-variant" data-design-text-token="title-md">Biaya Admin MP</h2>
+              <span class="material-symbols-outlined text-light-error text-title-lg" aria-hidden="true">percent</span>
+            </header>
+            <p class="font-headline text-headline-lg text-light-error tabular-nums" data-design-text-token="headline-lg">- Rp 6.888.000</p>
+            <p class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">Rata-rata 7,0% biaya layanan platform</p>
+          </article>
+        </section>
+
+        <!-- Tabs + Search Filter Toolbar -->
+        <section class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <!-- COMPONENT: tabs-horizontal -->
+            <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+              <div role="tablist" aria-label="Filter saluran penjualan" class="inline-flex items-center gap-gutter-xs p-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant">
+                <button type="button" role="tab" aria-selected="true" onclick="filterChannel(&#39;all&#39;, this)" class="px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest text-light-primary border border-light-outline-variant transition-colors duration-state-change">
+                  <span class="font-label text-label-lg whitespace-nowrap" data-design-text-token="label-lg">Semua Kanal</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" onclick="filterChannel(&#39;marketplace&#39;, this)" class="px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+                  <span class="font-label text-label-lg whitespace-nowrap" data-design-text-token="label-lg">Marketplace</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" onclick="filterChannel(&#39;whatsapp&#39;, this)" class="px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+                  <span class="font-label text-label-lg whitespace-nowrap" data-design-text-token="label-lg">WhatsApp</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-gutter-sm">
+              <div class="relative">
+                <span class="material-symbols-outlined text-light-outline text-title-md absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+                <input type="search" placeholder="Cari no. order atau pelanggan..." aria-label="Cari transaksi penjualan" class="pl-9 pr-gutter-md py-gutter-sm rounded border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-light-primary w-64">
+              </div>
+              <button type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload_file</span>
+                <span class="font-label text-label-lg whitespace-nowrap" data-design-text-token="label-lg">Impor CSV MP</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- COMPONENT: table-interactive -->
+          <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="w-full overflow-x-auto bg-light-surface-container-lowest border border-light-outline-variant rounded-md">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th scope="col" class="px-gutter-md py-gutter-sm text-light-on-surface-variant"><span class="font-label text-label-md" data-design-text-token="label-md">No. Order</span></th>
+                  <th scope="col" aria-sort="descending" class="px-gutter-md py-gutter-sm text-light-on-surface"><span class="font-label text-label-md" data-design-text-token="label-md">Tanggal</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm text-light-on-surface-variant"><span class="font-label text-label-md" data-design-text-token="label-md">Saluran</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm text-light-on-surface-variant"><span class="font-label text-label-md" data-design-text-token="label-md">Pelanggan &amp; Produk</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant"><span class="font-label text-label-md" data-design-text-token="label-md">Bruto</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant"><span class="font-label text-label-md" data-design-text-token="label-md">Admin</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant"><span class="font-label text-label-md" data-design-text-token="label-md">Bersih</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm text-light-on-surface-variant"><span class="font-label text-label-md" data-design-text-token="label-md">Status</span></th>
+                </tr>
+              </thead>
+              <tbody id="sales-tbody" class="divide-y divide-light-outline-variant">
+                <tr data-channel="whatsapp" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md"><span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">INV-WA-261126</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">26 Nov 2026</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-label text-label-md text-light-secondary whitespace-nowrap" data-design-text-token="label-md">WhatsApp</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">TPQ Al-Ikhlas · 15 IQRO Custom A5</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">Rp 1.050.000</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">Rp 0</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-secondary" data-design-text-token="mono-md">Rp 1.050.000</span></td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                      <span class="font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Lunas</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr data-channel="marketplace" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md"><span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">SHP-261125-881</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">25 Nov 2026</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-label text-label-md text-light-primary whitespace-nowrap" data-design-text-token="label-md">Shopee</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Nadia Putri · 2 IQRO QR Warna + Box</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">Rp 148.000</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-error" data-design-text-token="mono-md">- Rp 11.100</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">Rp 136.900</span></td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-high text-light-primary">
+                      <span class="font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Proses Cair</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr data-channel="marketplace" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md"><span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">TTS-261124-109</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">24 Nov 2026</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-label text-label-md text-light-primary whitespace-nowrap" data-design-text-token="label-md">TikTok</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Ahmad Fauzi · 30 Paket Wakaf IQRO</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">Rp 2.350.000</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-error" data-design-text-token="mono-md">- Rp 165.000</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-secondary" data-design-text-token="mono-md">Rp 2.185.000</span></td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                      <span class="font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Lunas</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr data-channel="whatsapp" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md"><span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">INV-WA-261123</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">23 Nov 2026</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-label text-label-md text-light-secondary" data-design-text-token="label-md">WhatsApp</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">SDIT Harapan · 45 IQRO HVS Original</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">Rp 2.475.000</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-on-surface-variant" data-design-text-token="mono-md">Rp 0</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-secondary" data-design-text-token="mono-md">Rp 2.475.000</span></td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                      <span class="font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Lunas</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr data-channel="marketplace" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md"><span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">TKP-261122-412</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">22 Nov 2026</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-label text-label-md text-light-primary" data-design-text-token="label-md">Tokopedia</span></td>
+                  <td class="px-gutter-md py-gutter-md"><span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Siti Rahmawati · 4 IQRO Custom Nama</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">Rp 296.000</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-error" data-design-text-token="mono-md">- Rp 19.240</span></td>
+                  <td class="px-gutter-md py-gutter-md text-right tabular-nums"><span class="font-mono text-mono-md text-light-secondary" data-design-text-token="mono-md">Rp 276.760</span></td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                      <span class="font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Lunas</span>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Catat Penjualan Baru -->
+  <div id="modal-catat" class="hidden fixed inset-0 z-50 bg-light-scrim/40 flex items-center justify-center p-gutter-md">
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md max-w-lg w-full p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between border-b border-light-outline-variant pb-gutter-sm">
+        <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Catat Penjualan Baru</h2>
+        <button type="button" onclick="document.getElementById(&#39;modal-catat&#39;).classList.add(&#39;hidden&#39;)" aria-label="Tutup modal" class="p-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form class="flex flex-col gap-gutter-md" onsubmit="event.preventDefault(); document.getElementById(&#39;modal-catat&#39;).classList.add(&#39;hidden&#39;);">
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Saluran</span>
+            <select class="rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md">
+              <option>WhatsApp Direct</option>
+              <option>Shopee</option>
+              <option>TikTok Shop</option>
+              <option>Tokopedia</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Tanggal</span>
+            <input type="date" value="2026-11-26" class="rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md">
+          </label>
+        </div>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Nama Pelanggan / Instansi</span>
+          <input type="text" placeholder="Contoh: Rumah Quran Al-Fath" class="rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md">
+        </label>
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Nominal Bruto (Rp)</span>
+            <input type="number" placeholder="750000" class="rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-md">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Potongan Admin (Rp)</span>
+            <input type="number" value="0" class="rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-md">
+          </label>
+        </div>
+        <div class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+          <button type="button" onclick="document.getElementById(&#39;modal-catat&#39;).classList.add(&#39;hidden&#39;)" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant text-light-on-surface font-label text-label-lg">Batal</button>
+          <button type="submit" class="px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg">Simpan Transaksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function filterChannel(channel, btn) {
+      const buttons = btn.parentElement.querySelectorAll('[role="tab"]');
+      buttons.forEach(b => {
+        b.setAttribute('aria-selected', 'false');
+        b.className = 'px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change';
+      });
+      btn.setAttribute('aria-selected', 'true');
+      btn.className = 'px-gutter-md py-gutter-sm rounded-sm bg-light-surface-container-lowest text-light-primary border border-light-outline-variant transition-colors duration-state-change';
+
+      const rows = document.querySelectorAll('#sales-tbody tr');
+      rows.forEach(r => {
+        if (channel === 'all' || r.dataset.channel === channel) {
+          r.classList.remove('hidden');
+        } else {
+          r.classList.add('hidden');
+        }
+      });
+    }
+  </script>
+
+
+</body></html>

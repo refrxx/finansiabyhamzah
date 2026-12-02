@@ -1,0 +1,180 @@
+---
+import Icon from './Icon.astro';
+import DatePicker from './DatePicker.astro';
+---
+
+<div id="modal-purchase" class="hidden fixed inset-0 z-50 bg-light-scrim/50 backdrop-blur-sm flex items-center justify-center p-gutter-md" aria-hidden="true">
+  <div class="bg-white border border-light-outline-variant/50 shadow-xl rounded-xl max-w-2xl w-full p-gutter-lg flex flex-col gap-gutter-lg max-h-[92vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-gutter-md border-b border-light-outline-variant/60 pb-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 class="font-title text-title-lg text-light-on-surface">Catat Pembelian</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant">Catat order pembelian dari Shopee atau offline. Total dibayar jadi dasar HPP per unit.</p>
+      </div>
+      <button type="button" data-close-purchase aria-label="Tutup" class="w-9 h-9 rounded-full bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant shrink-0">
+        <Icon name="close" class="text-title-md" aria-hidden="true" />
+      </button>
+    </div>
+
+    <form id="form-purchase" class="flex flex-col gap-gutter-md">
+      <input type="hidden" name="id" />
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <DatePicker name="purchaseDate" label="Tanggal Order" required />
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">No. Order</span>
+          <input name="orderNo" required maxlength="120" class="field" placeholder="Contoh: PO-2026-001" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Pembelian via</span>
+          <select name="purchaseVia" required class="field">
+            <option value="shopee">Shopee</option>
+            <option value="offline">Offline</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Payment via</span>
+          <select name="paymentVia" required class="field">
+            <option value="qris">QRIS</option>
+            <option value="transfer_bca">Transfer BCA</option>
+            <option value="seabank_bayar_instan">Seabank Bayar Instan</option>
+            <option value="shopeepay">ShopeePay</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Nama Toko</span>
+        <input name="supplier" maxlength="200" class="field" placeholder="Contoh: Toko Sentra Quran" />
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-light-on-surface">Item</span>
+        <input name="itemsDesc" maxlength="2000" class="field" placeholder="Contoh: IQRO Custom Nama A5" />
+      </label>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Qty</span>
+          <input type="number" name="qty" min="1" step="1" value="1" required class="field font-body text-mono-md tabular-nums" />
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Total Pembayaran (Rp)</span>
+          <span class="relative block">
+            <span class="font-mono text-mono-sm text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">Rp</span>
+            <input type="number" name="total" min="0" step="1" required class="field pl-9 text-right font-mono text-mono-md tabular-nums" />
+          </span>
+        </label>
+      </div>
+
+      <p id="purchase-error" class="hidden text-light-error font-label text-label-md"></p>
+
+      <div class="flex items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant/60">
+        <span id="purchase-hint" class="font-body text-label-md text-light-on-surface-variant">Pembelian via: Shopee · Bayar: QRIS</span>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" id="delete-purchase" class="hidden px-gutter-md py-gutter-sm rounded-full border border-light-error text-light-error font-label text-label-lg hover:bg-light-error-container">Hapus</button>
+          <button type="button" data-close-purchase class="glass-button--secondary">Batal</button>
+          <button type="submit" class="glass-button">Simpan</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  import { purchaseFormValues } from '../lib/form-state';
+  import { syncDatePickers } from '../lib/date-picker';
+  import { todayISO } from '../lib/date';
+  import { closeModal, openModal } from '../lib/motion';
+
+  const purchaseModal = document.getElementById('modal-purchase');
+  const purchaseForm = document.getElementById('form-purchase') as HTMLFormElement | null;
+  const purchaseError = document.getElementById('purchase-error');
+  const purchaseHint = document.getElementById('purchase-hint');
+  const deletePurchase = document.getElementById('delete-purchase');
+  const viaLabels: Record<string, string> = { shopee: 'Shopee', offline: 'Offline' };
+  const payLabels: Record<string, string> = {
+    qris: 'QRIS',
+    transfer_bca: 'Transfer BCA',
+    seabank_bayar_instan: 'Seabank Bayar Instan',
+    shopeepay: 'ShopeePay',
+  };
+
+  function updateHint() {
+    if (!purchaseForm || !purchaseHint) return;
+    const via = (purchaseForm.elements.namedItem('purchaseVia') as HTMLSelectElement | null)?.value ?? 'shopee';
+    const pay = (purchaseForm.elements.namedItem('paymentVia') as HTMLSelectElement | null)?.value ?? 'qris';
+    purchaseHint.textContent = `Pembelian via: ${viaLabels[via] ?? via} · Bayar: ${payLabels[pay] ?? pay}`;
+  }
+
+  function closePurchase() {
+    closeModal(purchaseModal);
+  }
+
+  document.querySelectorAll('[data-open-purchase]').forEach((btn) => btn.addEventListener('click', () => {
+    purchaseForm?.reset();
+    const idField = purchaseForm?.elements.namedItem('id') as HTMLInputElement | null;
+    if (idField) idField.value = '';
+    deletePurchase?.classList.add('hidden');
+    const dateField = purchaseForm?.elements.namedItem('purchaseDate') as HTMLInputElement | null;
+    if (dateField) dateField.value = todayISO();
+    const qtyField = purchaseForm?.elements.namedItem('qty') as HTMLInputElement | null;
+    if (qtyField && !qtyField.value) qtyField.value = '1';
+    if (purchaseForm) syncDatePickers(purchaseForm);
+    updateHint();
+    openModal(purchaseModal);
+  }));
+
+  document.querySelectorAll('[data-purchase-id]').forEach((btn) => btn.addEventListener('click', async () => {
+    const id = (btn as HTMLElement).dataset.purchaseId;
+    const response = await fetch(`/api/purchases/${id}`);
+    if (!response.ok || !purchaseForm) return;
+    const { purchase } = await response.json() as { purchase: Record<string, unknown> };
+    const values = purchaseFormValues(purchase);
+    for (const [key, value] of Object.entries(values)) {
+      const field = purchaseForm.elements.namedItem(key) as HTMLInputElement | HTMLSelectElement | null;
+      if (field) field.value = value == null ? '' : String(value);
+    }
+    if (purchaseForm) syncDatePickers(purchaseForm);
+    deletePurchase?.classList.remove('hidden');
+    updateHint();
+    openModal(purchaseModal);
+  }));
+
+  (['purchaseVia', 'paymentVia'] as const).forEach((key) => {
+    const select = purchaseForm?.elements.namedItem(key) as HTMLSelectElement | null;
+    select?.addEventListener('change', updateHint);
+  });
+
+  document.querySelectorAll('[data-close-purchase]').forEach((btn) => btn.addEventListener('click', closePurchase));
+
+  deletePurchase?.addEventListener('click', async () => {
+    const id = (purchaseForm?.elements.namedItem('id') as HTMLInputElement | null)?.value;
+    if (!id || !confirm('Hapus pembelian ini? Tindakan tidak bisa dibatalkan.')) return;
+    const response = await fetch(`/api/purchases/${id}`, { method: 'DELETE' });
+    if (response.ok) window.location.reload();
+  });
+
+  purchaseForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (purchaseError) purchaseError.classList.add('hidden');
+    const data = new FormData(purchaseForm);
+    const id = String(data.get('id') ?? '');
+    data.delete('id');
+    const payload = Object.fromEntries(data.entries());
+    const response = await fetch(id ? `/api/purchases/${id}` : '/api/purchases', {
+      method: id ? 'PATCH' : 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
+    });
+    const result = await response.json() as { error?: string };
+    if (!response.ok) {
+      if (purchaseError) {
+        purchaseError.textContent = result.error ?? 'Gagal menyimpan.';
+        purchaseError.classList.remove('hidden');
+      }
+      return;
+    }
+    window.location.reload();
+  });
+</script>

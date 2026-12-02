@@ -1,0 +1,113 @@
+---
+import {
+  BadgeCheck,
+  ArrowLeft,
+  Banknote,
+  BookOpen,
+  BookOpenText,
+  CalendarDays,
+  ChartColumn,
+  ChartNoAxesCombined,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  Clock,
+  CloudUpload,
+  Download,
+  FileDown,
+  FileUp,
+  Globe,
+  House,
+  Info,
+  LoaderCircle,
+  LogIn,
+  LogOut,
+  MessageCircle,
+  Package,
+  PenLine,
+  Percent,
+  Plus,
+  QrCode,
+  Receipt,
+  ReceiptText,
+  Search,
+  ShoppingCartPlus,
+  SquarePen,
+  Store,
+  TrendingDown,
+  TrendingUp,
+  Truck,
+  UserRoundPlus,
+  Users,
+  Wallet,
+  X,
+} from '@lucide/astro';
+
+interface Props {
+  name: string;
+  class?: string;
+  style?: string;
+  id?: string;
+  'aria-hidden'?: boolean | string;
+  'stroke-width'?: number;
+}
+
+const { name, class: className, style, 'aria-hidden': ariaHidden = true, ...rest } = Astro.props;
+
+/** Nama lama Material Symbols → komponen Lucide. */
+const icons: Record<string, any> = {
+  account_balance_wallet: Wallet,
+  add: Plus,
+  add_shopping_cart: ShoppingCartPlus,
+  analytics: ChartColumn,
+  arrow_back: ArrowLeft,
+  auto_stories: BookOpenText,
+  calendar_today: CalendarDays,
+  chat: MessageCircle,
+  check: Check,
+  check_circle: CircleCheck,
+  chevron_left: ChevronLeft,
+  chevron_right: ChevronRight,
+  close: X,
+  cloud_upload: CloudUpload,
+  download: Download,
+  edit_note: SquarePen,
+  groups: Users,
+  home: House,
+  info: Info,
+  inventory_2: Package,
+  language: Globe,
+  local_shipping: Truck,
+  login: LogIn,
+  logout: LogOut,
+  menu_book: BookOpen,
+  monitoring: ChartNoAxesCombined,
+  payments: Banknote,
+  percent: Percent,
+  person_add: UserRoundPlus,
+  progress_activity: LoaderCircle,
+  picture_as_pdf: FileDown,
+  qr_code_2: QrCode,
+  receipt: Receipt,
+  receipt_long: ReceiptText,
+  schedule: Clock,
+  search: Search,
+  storefront: Store,
+  stylus_note: PenLine,
+  trending_down: TrendingDown,
+  trending_up: TrendingUp,
+  upload_file: FileUp,
+  verified: BadgeCheck,
+};
+
+const Lucide = icons[name] ?? Package;
+---
+
+<Lucide
+  size="1em"
+  class={className}
+  aria-hidden={ariaHidden}
+  style={style ?? 'vertical-align:middle;'}
+  {...rest}
+/>

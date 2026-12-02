@@ -1,0 +1,379 @@
+---
+import Icon from '../components/Icon.astro';
+import Layout from '../layouts/Layout.astro';
+import { CHANNELS, getDashboard, getPeriods } from '../lib/queries';
+import { formatDelta, formatPercent, formatRupiah, formatRupiahShort } from '../lib/money';
+import { periodLabel } from '../lib/date';
+import { PERIOD_COOKIE, periodCookieOptions, resolvePeriod } from '../lib/period';
+import { formatDateShort, CHANNEL_LABEL } from '../lib/ui';
+
+export const prerender = false;
+
+const periods = await getPeriods();
+const requestedPeriod = Astro.url.searchParams.get('period');
+const period = resolvePeriod(requestedPeriod, Astro.cookies.get(PERIOD_COOKIE)?.value, periods);
+if (requestedPeriod === period) {
+  Astro.cookies.set(PERIOD_COOKIE, period, periodCookieOptions(Astro.url));
+}
+const data = await getDashboard(period);
+
+const netDelta = formatDelta(data.metrics.net, data.previous.net);
+const netDiff = data.metrics.net - data.previous.net;
+const hasNetBaseline = data.previous.net > 0;
+const netTrend = netDiff > 0 ? 'up' : netDiff < 0 ? 'down' : 'flat';
+const marginLabel = formatPercent(data.pl.margin);
+const cashMax = Math.max(1, ...data.cashflow.flatMap((item) => [item.income, item.expense]));
+const cashflowTotal = data.cashflow.reduce((sum, item) => sum + item.income, 0);
+const channelMax = Math.max(1, ...data.channels.map((channel) => channel.gross));
+const dailyMax = Math.max(1, ...data.dailySales.map((point) => point?.gross ?? 0));
+const dayCount = data.dailySales.length;
+---
+
+<Layout
+  title="Ringkasan Keuangan"
+  subtitle="Pantau omzet Marketplace, WhatsApp, arus kas, dan beban usaha dalam satu layar."
+  period={period}
+  periods={periods}
+  active="ringkasan"
+  kicker={`IKHTISAR · ${periodLabel(period).toUpperCase()}`}
+  accent="Keuangan"
+>
+  <a slot="actions" href={`/api/export?kind=pl&period=${period}`} class="glass-button--secondary">
+    <Icon name="download" class="text-title-md" aria-hidden="true" />
+    <span class="whitespace-nowrap">Ekspor CSV</span>
+  </a>
+
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-sm lg:gap-gutter-md w-full">
+    <div class="xl:col-span-8 flex flex-col gap-gutter-sm lg:gap-gutter-md min-w-0">
+      <section aria-label="Metrik utama" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm lg:gap-gutter-md items-stretch">
+        <article class="h-full rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md text-light-on-primary shadow-sm" style="background: linear-gradient(160deg, var(--color-hf-blue-light), var(--color-light-primary));">
+          <div class="flex items-center gap-gutter-xs">
+            <span class="w-2 h-2 rounded-full bg-white/80"></span>
+            <span class="font-label text-label-md">Omzet Bersih {periodLabel(period)}</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-sm text-white/75 tabular-nums">{formatRupiah(data.previous.net)} bulan lalu</span>
+            <p class="font-headline text-headline-md text-balance">{formatRupiahShort(data.metrics.net)}</p>
+            <p class="flex flex-wrap items-center gap-gutter-xs font-title text-title-md">
+              {!hasNetBaseline ? (
+                <span class="text-white/75 tabular-nums">–</span>
+              ) : (
+                <>
+                  {netTrend !== 'flat' && (
+                    <Icon name={netTrend === 'up' ? 'trending_up' : 'trending_down'} class={`text-body-md ${netTrend === 'up' ? 'text-light-secondary-container' : 'text-light-error-container'}`} aria-hidden="true" />
+                  )}
+                  <span class={`tabular-nums ${netTrend === 'up' ? 'text-light-secondary-container' : netTrend === 'down' ? 'text-light-error-container' : 'text-white/90'}`}>{formatRupiah(netDiff)}</span>
+                  <span class={`glass-badge ${netTrend === 'up' ? 'glass-badge--up' : netTrend === 'down' ? 'glass-badge--down' : 'glass-badge--neutral'}`}>{netDelta}</span>
+                </>
+              )}
+            </p>
+          </div>
+          <a href={`/laba-rugi?period=${period}`} class="inline-flex items-center gap-gutter-xs font-label text-label-md text-white/90 hover:text-white">
+            Lihat Laba Rugi
+            <Icon name="chevron_right" class="text-body-md" aria-hidden="true" />
+          </a>
+        </article>
+
+        <article class="h-full liquid-glass rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <h2 class="font-title text-title-md text-light-on-surface whitespace-nowrap">Laba Bersih</h2>
+            <Icon name="trending_up" class="text-title-md text-light-on-surface-variant" aria-hidden="true" />
+          </header>
+          <p class="font-headline text-headline-md lg:text-headline-lg text-light-secondary tabular-nums">{formatRupiahShort(data.pl.netProfit)}</p>
+          <div class="flex items-center gap-gutter-xs font-label text-label-sm text-light-secondary tabular-nums">
+            <Icon name="verified" class="text-body-md" aria-hidden="true" />
+            Margin bersih {marginLabel}
+          </div>
+        </article>
+
+        <article class="h-full liquid-glass rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <h2 class="font-title text-title-md text-light-on-surface whitespace-nowrap">Belum Cair</h2>
+            <Icon name="schedule" class="text-title-md text-light-on-surface-variant" aria-hidden="true" />
+          </header>
+          <p class="font-headline text-headline-md lg:text-headline-lg text-light-on-surface tabular-nums">{formatRupiahShort(data.metrics.pendingNet)}</p>
+          <div class="flex items-center gap-gutter-xs font-label text-label-sm text-light-primary tabular-nums">
+            <Icon name="schedule" class="text-body-md" aria-hidden="true" />
+            {data.metrics.pendingOrders} order · estimasi setelah admin
+          </div>
+        </article>
+      </section>
+
+      {
+        (data.metrics.pendingOrders > 0 || !data.pl.hppRecorded) && (
+          <div class="flex flex-wrap gap-gutter-sm">
+            {data.metrics.pendingOrders > 0 && (
+              <span class="glass-badge glass-badge--neutral">
+                <Icon name="schedule" class="text-title-md" aria-hidden="true" />
+                Belum cair · {data.metrics.pendingOrders} order menunggu income
+              </span>
+            )}
+            {!data.pl.hppRecorded && (
+              <a href={`/hpp?period=${period}`} class="glass-badge glass-badge--error">
+                <Icon name="stylus_note" class="text-title-md" aria-hidden="true" />
+                HPP belum tercatat · isi sekarang
+              </a>
+            )}
+          </div>
+        )
+      }
+
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-sm lg:gap-gutter-md items-stretch">
+        <article class="lg:col-span-6 h-full liquid-glass rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant tracking-wider uppercase">Aktivitas</span>
+              <h2 class="font-title text-title-lg text-light-on-surface">Transaksi Terbaru</h2>
+            </div>
+            <a href={`/penjualan?period=${period}`} class="font-label text-label-md text-light-primary hover:underline shrink-0">Lihat semua</a>
+          </header>
+
+          <div class="flex flex-col divide-y divide-white/70">
+            {data.recent.length ? data.recent.slice(0, 6).map((item) => (
+              <div class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="w-8 h-8 rounded-md liquid-pill flex items-center justify-center text-light-primary shrink-0">
+                    <Icon name={item.kind === 'Penjualan' ? 'receipt_long' : item.kind === 'Pembelian' ? 'inventory_2' : 'payments'} class="text-title-md" aria-hidden="true" />
+                  </span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-title text-label-lg text-light-on-surface truncate" title={item.name || item.ref}>{item.name || item.ref || '–'}</span>
+                    <span class="font-body text-label-sm text-light-on-surface-variant tabular-nums">{formatDateShort(item.date)} · {item.ref || '–'}</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end shrink-0">
+                  <span class={`font-body text-mono-sm tabular-nums ${item.kind === 'Pembelian' ? 'text-light-error' : 'text-light-secondary'}`}>{item.kind === 'Pembelian' ? '- ' : '+ '}{formatRupiahShort(item.amount)}</span>
+                  <span class="font-label text-label-sm text-light-on-surface-variant">{item.kind}</span>
+                </div>
+              </div>
+            )) : (
+              <p class="py-gutter-md font-body text-body-md text-light-on-surface-variant">Belum ada transaksi pada {periodLabel(period)}.</p>
+            )}
+          </div>
+        </article>
+
+        <div class="lg:col-span-6 flex flex-col gap-gutter-sm lg:gap-gutter-md min-w-0">
+          <article class="h-full liquid-glass rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-lg text-light-on-surface">Arus Kas 6 Bulan</h2>
+              <div class="flex items-center gap-gutter-sm font-label text-label-sm text-light-on-surface-variant">
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-light-primary"></span>Masuk</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-light-secondary"></span>Keluar</span>
+              </div>
+            </header>
+
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-headline text-headline-md text-light-on-surface tabular-nums">{formatRupiahShort(cashflowTotal)}</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">pemasukan 6 bulan terakhir</span>
+            </div>
+
+            <div class="grid grid-cols-6 gap-gutter-sm items-end h-28 pt-gutter-sm">
+              {data.cashflow.map((item) => (
+                <div class="flex flex-col items-center gap-1 h-full justify-end" title={`${periodLabel(item.period)} · masuk ${formatRupiah(item.income)} · keluar ${formatRupiah(item.expense)}`}>
+                  <div class="flex items-end gap-1 h-20 w-full justify-center">
+                    <span class="w-2.5 rounded-t-sm bg-light-primary" style={`height: ${Math.max(3, Math.round((item.income / cashMax) * 100))}%`}></span>
+                    <span class="w-2.5 rounded-t-sm bg-light-secondary" style={`height: ${Math.max(3, Math.round((item.expense / cashMax) * 100))}%`}></span>
+                  </div>
+                  <span class="font-label text-label-sm text-light-on-surface-variant">{item.label}</span>
+                </div>
+              ))}
+            </div>
+          </article>
+
+          <article class="flex-1 liquid-glass rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-lg text-light-on-surface">Ringkasan Kanal</h2>
+              <a href={`/penjualan?period=${period}`} class="font-label text-label-md text-light-primary hover:underline shrink-0">Rincian</a>
+            </header>
+
+            <div class="flex flex-col gap-gutter-sm">
+              {data.channels.map((channel) => (
+                <div class="flex items-center gap-gutter-sm">
+                  <img src={`/img/logo/${channel.key}.png`} alt="" class="h-6 w-6 object-contain shrink-0" />
+                  <div class="flex flex-1 flex-col gap-1 min-w-0">
+                    <div class="flex items-center justify-between gap-gutter-sm font-label text-label-sm text-light-on-surface-variant">
+                      <span>{CHANNEL_LABEL[channel.key]} <span class="text-light-primary tabular-nums">({channel.orders})</span></span>
+                      <span class="font-body text-mono-sm tabular-nums text-light-on-surface">{formatRupiahShort(channel.gross)}</span>
+                    </div>
+                    <div class="w-full progress-track">
+                      <div class="progress-fill" style={`width: ${Math.max(0, (channel.gross / channelMax) * 100)}%; background: ${channel.color};`}></div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <aside class="xl:col-span-4 flex flex-col gap-gutter-sm lg:gap-gutter-md min-w-0">
+      <article class="liquid-glass rounded-lg p-gutter-lg flex flex-col gap-gutter-md min-w-0">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-lg text-light-on-surface">Performa Penjualan</h2>
+          <span class="font-label text-label-sm text-light-on-surface-variant shrink-0">{periodLabel(period)}</span>
+        </header>
+
+        <div class="flex h-40 sm:h-44 items-end gap-[2px]" data-daily-chart role="img" aria-label={`Omzet harian ${periodLabel(period)}`}>
+          {data.dailySales.map((point) => (
+            <div
+              class="relative flex h-full flex-1 items-end justify-center"
+              data-day={point?.day}
+              data-gross={point ? formatRupiah(point.gross) : undefined}
+              data-parts={point ? JSON.stringify(CHANNELS.flatMap((channel) => {
+                const part = point.channels.find((item) => item.key === channel.key);
+                if (!part || part.gross <= 0) return [];
+                return [{ label: CHANNEL_LABEL[channel.key], logo: `/img/logo/${channel.key}.png`, gross: formatRupiahShort(part.gross), orders: part.orders }];
+              })) : undefined}
+            >
+              {point && (
+                <div
+                  class="w-full rounded-t-sm"
+                  style={`height: ${Math.max(3, (point.gross / dailyMax) * 100)}%; background: ${CHANNELS[0].color};`}
+                ></div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div class="flex gap-[2px]">
+          {data.dailySales.map((_, index) => {
+            const day = index + 1;
+            return (
+              <span class="flex-1 text-center font-label text-label-sm text-light-on-surface-variant tabular-nums">
+                {day === 1 || day % 5 === 0 || day === dayCount ? day : ''}
+              </span>
+            );
+          })}
+        </div>
+
+        <a href={`/penjualan?period=${period}`} class="w-full py-gutter-sm px-gutter-md rounded-md glass-button--secondary text-center">Lihat Rincian</a>
+      </article>
+
+      <article class="liquid-glass rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="glass-chip glass-chip--primary"><Icon name="upload_file" class="text-title-md" aria-hidden="true" /></span>
+          <h2 class="font-headline text-headline-md text-light-on-surface">Rekonsiliasi Otomatis</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">Impor laporan CSV/Excel Shopee &amp; Lazada. HPP produk baru bisa diisi langsung setelah impor.</p>
+        </div>
+        <div class="flex flex-col gap-gutter-sm">
+          <button type="button" data-open-import class="glass-button w-full">Impor Laporan</button>
+          <a href={`/hpp?period=${period}`} class="glass-button--secondary w-full">Kelola Master HPP</a>
+        </div>
+      </article>
+
+      <article class="liquid-glass rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-lg text-light-on-surface">Agenda Keuangan</h2>
+          <span role="status" class="glass-badge glass-badge--primary">{data.agenda.length}</span>
+        </header>
+        <div class="flex flex-col gap-gutter-sm">
+          {data.agenda.length ? data.agenda.map((item) => (
+            <a href={item.href} class="liquid-pill rounded-md p-gutter-sm flex items-center justify-between gap-gutter-md hover:bg-white/90 transition-colors duration-state-change">
+              <span class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-light-on-surface truncate">{item.title}</span>
+                <span class="font-body text-label-sm text-light-on-surface-variant truncate">{item.detail}</span>
+              </span>
+              <span class="font-body text-mono-sm text-light-error tabular-nums shrink-0">{formatRupiahShort(item.amount)}</span>
+            </a>
+          )) : (
+            <p class="liquid-pill rounded-md p-gutter-sm font-body text-body-md text-light-on-surface-variant">Tidak ada agenda pembayaran untuk {periodLabel(period)}.</p>
+          )}
+        </div>
+      </article>
+    </aside>
+  </div>
+
+  <div id="daily-tooltip" class="pointer-events-none fixed left-0 top-0 z-50 hidden max-w-xs flex flex-col gap-0.5 rounded-md px-gutter-sm py-1 shadow-lg" style="background: rgba(0, 0, 0, 0.92); color: #fff;" role="tooltip"></div>
+</Layout>
+
+<script>
+  const chart = document.querySelector<HTMLElement>('[data-daily-chart]');
+  const tip = document.querySelector<HTMLElement>('#daily-tooltip');
+
+  if (chart && tip) {
+    type TooltipPart = { label: string; logo: string; gross: string; orders: number };
+    let active: HTMLElement | null = null;
+
+    const line = (text: string, className: string) => {
+      const el = document.createElement('span');
+      el.className = className;
+      el.textContent = text;
+      tip.appendChild(el);
+    };
+
+    const render = (column: HTMLElement) => {
+      tip.replaceChildren();
+      line(`Tanggal ${column.dataset.day ?? ''}`, 'font-label text-label-sm text-white/75');
+      line(column.dataset.gross ?? '', 'font-title text-title-md text-white tabular-nums');
+
+      let parts: TooltipPart[] = [];
+      try {
+        parts = JSON.parse(column.dataset.parts ?? '[]') as TooltipPart[];
+      } catch {
+        parts = [];
+      }
+      if (!parts.length) return;
+
+      const list = document.createElement('div');
+      list.className = 'mt-1 flex flex-col gap-0.5 border-t border-white/20 pt-1';
+      for (const part of parts) {
+        const row = document.createElement('span');
+        row.className = 'flex items-center justify-between gap-gutter-sm font-label text-label-sm text-white/85';
+        const left = document.createElement('span');
+        left.className = 'inline-flex items-center gap-1';
+        const logo = document.createElement('img');
+        logo.src = part.logo;
+        logo.alt = '';
+        logo.style.cssText = 'width:14px;height:14px;object-fit:contain;flex-shrink:0;';
+        left.appendChild(logo);
+        left.appendChild(document.createTextNode(part.label));
+        const right = document.createElement('span');
+        right.className = 'tabular-nums';
+        right.textContent = `${part.gross} · ${part.orders} pesanan`;
+        row.appendChild(left);
+        row.appendChild(right);
+        list.appendChild(row);
+      }
+      tip.appendChild(list);
+    };
+
+    const place = (column: HTMLElement) => {
+      const rect = column.getBoundingClientRect();
+      const bounds = chart.getBoundingClientRect();
+      const width = tip.offsetWidth;
+      const minX = 8;
+      const maxX = Math.max(minX, Math.min(bounds.right - width - 8, window.innerWidth - width - 8));
+      const x = Math.max(minX, Math.min(rect.left + rect.width / 2 - width / 2, maxX));
+      const y = Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - tip.offsetHeight - 8));
+      tip.style.left = `${x}px`;
+      tip.style.top = `${y}px`;
+    };
+
+    const show = (column: HTMLElement) => {
+      if (column !== active) {
+        active = column;
+        render(column);
+        tip.classList.remove('hidden');
+      }
+      place(column);
+    };
+    const hide = () => {
+      active = null;
+      tip.classList.add('hidden');
+    };
+
+    chart.addEventListener('pointermove', (event) => {
+      const column = (event.target as HTMLElement).closest<HTMLElement>('[data-day]');
+      if (!column || !chart.contains(column)) {
+        hide();
+        return;
+      }
+      show(column);
+    });
+    chart.addEventListener('pointerdown', (event) => {
+      const column = (event.target as HTMLElement).closest<HTMLElement>('[data-day]');
+      if (column && chart.contains(column)) show(column);
+    });
+    chart.addEventListener('pointerleave', hide);
+  }
+</script>

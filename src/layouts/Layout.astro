@@ -1,0 +1,168 @@
+---
+import Icon from '../components/Icon.astro';
+import '../styles/global.css';
+import PeriodPicker from '../components/PeriodPicker.astro';
+import ModalCatat from '../components/ModalCatat.astro';
+import ImportWizard from '../components/ImportWizard.astro';
+import MobileBottomNav from '../components/MobileBottomNav.astro';
+import MobileFab from '../components/MobileFab.astro';
+import MobileActionSheet from '../components/MobileActionSheet.astro';
+import { periodLabel } from '../lib/date';
+
+interface Props {
+  title: string;
+  subtitle: string;
+  period: string;
+  periods: string[];
+  active: 'ringkasan' | 'penjualan' | 'pembelian' | 'hpp' | 'gaji' | 'laba-rugi';
+  kicker?: string;
+  accent?: string;
+}
+
+const { title, subtitle, period, periods, active, kicker, accent } = Astro.props;
+
+const nav = [
+  { key: 'ringkasan', label: 'Ringkasan', href: `/ringkasan?period=${period}`, icon: 'home' },
+  { key: 'penjualan', label: 'Penjualan', href: `/penjualan?period=${period}`, icon: 'storefront' },
+  { key: 'pembelian', label: 'Pembelian', href: `/pembelian?period=${period}`, icon: 'inventory_2' },
+  { key: 'hpp', label: 'Master HPP', href: `/hpp?period=${period}`, icon: 'stylus_note' },
+  { key: 'gaji', label: 'Gaji Karyawan', href: `/gaji-karyawan?period=${period}`, icon: 'payments' },
+  { key: 'laba-rugi', label: 'Laba Rugi', href: `/laba-rugi?period=${period}`, icon: 'monitoring' },
+] as const;
+
+const groups: { label: string; items: typeof nav[number][] }[] = [
+  { label: 'Utama', items: [nav[0]] },
+  { label: 'Transaksi', items: [nav[1], nav[2], nav[3], nav[4]] },
+  { label: 'Laporan', items: [nav[5]] },
+];
+
+const navLabel = nav.find((item) => item.key === active)?.label ?? title;
+const heroKicker = kicker ?? `${navLabel.toUpperCase()} · ${periodLabel(period).toUpperCase()}`;
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/hamzahfinance-favicon.png" />
+    <title>{title} — Hamzah Finance</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300..900&family=Parkinsans:wght@300..800&display=swap" rel="stylesheet" />
+  </head>
+  <body class="aurora-canvas text-light-on-surface font-body antialiased">
+    <div class="min-h-screen flex flex-col lg:flex-row p-gutter-sm lg:p-gutter-md gap-gutter-md">
+      <aside class="hidden lg:flex w-full lg:w-64 shrink-0 liquid-glass rounded-lg flex-col justify-between p-gutter-lg gap-gutter-lg lg:sticky lg:top-4 lg:h-[calc(100vh-32px)] lg:overflow-y-auto">
+        <div class="flex flex-col gap-gutter-lg">
+          <div class="flex items-center justify-between gap-gutter-sm pb-gutter-xs">
+            <a href="/ringkasan" class="flex items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded">
+              <img src="/hamzahfinance.png" alt="Hamzah Finance" class="h-9 w-auto object-contain" />
+            </a>
+          </div>
+
+          <nav aria-label="Navigasi utama" class="flex flex-row lg:flex-col gap-gutter-md overflow-x-auto">
+            {groups.map((group) => (
+              <div class="flex flex-row lg:flex-col gap-gutter-xs">
+                <span class="hidden lg:block px-gutter-sm font-label text-label-sm text-light-on-surface-variant tracking-wider uppercase">{group.label}</span>
+                {group.items.map((item) => (
+                  <a
+                    href={item.href}
+                    aria-current={active === item.key ? 'page' : undefined}
+                    class:list={[
+                      'flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md font-label text-label-lg whitespace-nowrap transition-colors duration-state-change border border-transparent',
+                      active === item.key
+                        ? 'bg-gradient-to-b from-hf-blue-light to-light-primary text-light-on-primary shadow-sm'
+                        : 'text-light-on-surface-variant hover:bg-sky-tint/60 hover:text-light-primary',
+                    ]}
+                  >
+                    <Icon name={item.icon} class="text-title-lg" aria-hidden="true" stroke-width={active === item.key ? 2.5 : 2} />
+                    <span>{item.label}</span>
+                  </a>
+                ))}
+              </div>
+            ))}
+          </nav>
+
+        </div>
+
+        <div class="hidden lg:flex flex-col gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-sm">
+            <button type="button" data-open-import class="glass-button--nav is-muted w-full">
+              <Icon name="upload_file" class="text-title-md" aria-hidden="true" />
+              <span>Impor Laporan</span>
+            </button>
+            <button type="button" data-open-catat class="glass-button--nav w-full">
+              <Icon name="add" class="text-title-md" aria-hidden="true" />
+              <span>Catat Penjualan</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-white/70">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-9 h-9 rounded-full bg-gradient-to-b from-hf-blue-light to-light-primary text-light-on-primary flex items-center justify-center font-label text-label-md shrink-0">HA</div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-light-on-surface truncate">Hamzah Admin</span>
+                <span class="font-body text-body-md text-light-on-surface-variant truncate">Pemilik Usaha</span>
+              </div>
+            </div>
+            <form method="post" action="/api/auth/logout">
+              <button type="submit" class="glass-button--secondary w-full">
+                <Icon name="logout" class="text-title-md" aria-hidden="true" />
+                Keluar
+              </button>
+            </form>
+          </div>
+        </div>
+      </aside>
+
+      <div class="flex-1 flex flex-col min-w-0">
+        <header class="h-14 lg:h-16 px-gutter-sm lg:px-gutter-lg liquid-glass rounded-lg flex items-center justify-between gap-gutter-md sticky top-2 lg:top-4 z-20">
+          <a href={`/ringkasan?period=${period}`} class="lg:hidden flex items-center min-w-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+            <img src="/hamzahfinance.png" alt="Hamzah Finance" class="h-7 w-auto object-contain" />
+          </a>
+
+          <nav aria-label="Breadcrumb" class="hidden lg:flex items-center gap-gutter-xs font-body text-body-md min-w-0">
+            <span class="text-light-on-surface-variant">Workspace</span>
+            <Icon name="chevron_right" class="text-light-on-surface-variant text-body-md" aria-hidden="true" />
+            <span class="font-label text-label-lg text-light-on-surface truncate">{navLabel}</span>
+          </nav>
+
+          <div class="flex items-center gap-gutter-md shrink-0">
+            <PeriodPicker period={period} periods={periods} />
+          </div>
+        </header>
+
+        <main class="flex-1 px-gutter-sm lg:px-gutter-md pt-gutter-sm pb-28 lg:pb-gutter-sm mt-gutter-md flex flex-col gap-gutter-sm lg:gap-gutter-lg w-full">
+          <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md pt-gutter-xs">
+            <div class="flex flex-col gap-gutter-xs max-w-2xl">
+              <span class="font-label text-label-sm text-light-on-surface-variant tracking-wider uppercase">{heroKicker}</span>
+              <h1 class="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
+                {accent && title.includes(accent) ? (
+                  <>
+                    {title.slice(0, title.indexOf(accent))}
+                    <span class="text-light-primary">{accent}</span>
+                    {title.slice(title.indexOf(accent) + accent.length)}
+                  </>
+                ) : title}
+              </h1>
+              <p class="font-body text-body-md lg:text-body-lg text-light-on-surface-variant text-pretty">{subtitle}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+              <slot name="actions" />
+            </div>
+          </section>
+
+          <slot />
+        </main>
+
+        <MobileBottomNav active={active} period={period} />
+        <MobileFab />
+      </div>
+    </div>
+
+    <MobileActionSheet />
+    <ModalCatat />
+    <ImportWizard />
+  </body>
+</html>

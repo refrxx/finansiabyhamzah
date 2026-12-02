@@ -1,0 +1,43 @@
+---
+import Icon from '../components/Icon.astro';
+import '../styles/global.css';
+
+const error = Astro.url.searchParams.get('error');
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/hamzahfinance-favicon.png" />
+    <title>Masuk — Hamzah Finance</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300..900&family=Parkinsans:wght@300..800&family=Material+Symbols+Outlined&display=swap" rel="stylesheet" />
+  </head>
+  <body class="aurora-canvas text-light-on-surface font-body antialiased min-h-screen flex items-center justify-center p-gutter-lg">
+    <div class="w-full max-w-sm liquid-glass rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex flex-col items-center gap-gutter-sm text-center">
+        <img src="/hamzahfinance.png" alt="Hamzah Finance" class="h-12 w-auto object-contain" />
+        <h1 class="font-headline text-headline-md">Hamzah Finance</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">Masuk sebagai owner untuk melihat pembukuan.</p>
+      </div>
+
+      {error && (
+        <p class="liquid-pill rounded-md px-gutter-md py-gutter-sm text-light-on-error-container font-label text-label-md" role="alert">
+          Password salah. Coba lagi.
+        </p>
+      )}
+
+      <form method="post" action="/api/auth/login" class="flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Password</span>
+          <input type="password" name="password" required autofocus autocomplete="current-password" class="field" />
+        </label>
+        <button type="submit" class="glass-button">
+          <Icon name="login" class="text-title-lg" aria-hidden="true" />
+          Masuk
+        </button>
+      </form>
+    </div>
+  </body>
+</html>

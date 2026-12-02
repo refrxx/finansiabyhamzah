@@ -1,0 +1,249 @@
+---
+import Icon from '../components/Icon.astro';
+import Layout from '../layouts/Layout.astro';
+import PurchaseModal from '../components/PurchaseModal.astro';
+import ExpenseModal from '../components/ExpenseModal.astro';
+import { getExpenseSummary, getExpenses, getPeriods, getPurchasesPage } from '../lib/queries';
+import { formatRupiah, formatRupiahShort } from '../lib/money';
+import { formatDateShort } from '../lib/ui';
+import { PERIOD_COOKIE, periodCookieOptions, resolvePeriod } from '../lib/period';
+
+export const prerender = false;
+
+const periods = await getPeriods();
+const params = Astro.url.searchParams;
+const requestedPeriod = params.get('period');
+const period = resolvePeriod(requestedPeriod, Astro.cookies.get(PERIOD_COOKIE)?.value, periods);
+if (requestedPeriod === period) {
+  Astro.cookies.set(PERIOD_COOKIE, period, periodCookieOptions(Astro.url));
+}
+const [purchases, expenses, expenseSummary] = await Promise.all([
+  getPurchasesPage(period),
+  getExpenses(period),
+  getExpenseSummary(period),
+]);
+const purchaseTotal = purchases.summary.total;
+const expenseTotal = expenseSummary.total;
+const grandTotal = purchaseTotal + expenseTotal;
+
+function viaLabel(value: unknown): string {
+  return value === 'shopee' ? 'Shopee' : 'Offline';
+}
+
+function paymentLabel(value: unknown): string {
+  const labels: Record<string, string> = {
+    qris: 'QRIS',
+    transfer_bca: 'Transfer BCA',
+    seabank_bayar_instan: 'Seabank Bayar Instan',
+    shopeepay: 'ShopeePay',
+  };
+  return labels[String(value)] ?? '–';
+}
+
+function pricePerUnit(row: Record<string, unknown>): number {
+  const qty = Math.max(1, Math.trunc(Number(row.qty) || 1));
+  return Math.round(Number(row.total) / qty);
+}
+---
+
+<Layout
+  title="Pembelian & Biaya"
+  subtitle="Catat order pembelian dari Shopee atau offline, lengkap dengan item, qty, dan metode bayar. HPP produk ada di Master HPP."
+  period={period}
+  periods={periods}
+  active="pembelian"
+  accent="Pembelian"
+>
+  <div slot="actions" class="flex flex-wrap items-center gap-gutter-sm lg:hidden">
+    <button type="button" data-open-purchase class="glass-button">
+      <Icon name="add_shopping_cart" class="text-title-md" aria-hidden="true" />
+      <span class="whitespace-nowrap">Tambah Pembelian</span>
+    </button>
+    <button type="button" data-open-expense class="glass-button--secondary">
+      <Icon name="receipt_long" class="text-title-md" aria-hidden="true" />
+      <span class="whitespace-nowrap">Biaya</span>
+    </button>
+  </div>
+
+  <div class="flex flex-col gap-gutter-sm lg:gap-gutter-lg">
+    <section class="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm lg:gap-gutter-md items-stretch">
+      <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+        <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="glass-chip glass-chip--primary w-6 h-6 lg:w-8 lg:h-8">
+              <Icon name="local_shipping" class="text-body-md lg:text-title-md" aria-hidden="true" />
+            </span>
+            <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface leading-tight">Pembelian</h2>
+          </div>
+          <span class="glass-badge glass-badge--neutral">{purchases.rows.length} order</span>
+        </header>
+        <p class="font-headline text-headline-md lg:text-headline-lg text-light-on-surface tabular-nums whitespace-nowrap">{formatRupiahShort(purchaseTotal)}</p>
+        <p class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant tabular-nums">{formatRupiah(purchaseTotal)} · seluruh pembelian</p>
+      </article>
+
+      <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+        <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="glass-chip glass-chip--secondary w-6 h-6 lg:w-8 lg:h-8">
+              <Icon name="receipt_long" class="text-body-md lg:text-title-md" aria-hidden="true" />
+            </span>
+            <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface leading-tight">Biaya</h2>
+          </div>
+          <span class="glass-badge glass-badge--neutral">{expenseSummary.count} biaya</span>
+        </header>
+        <p class="font-headline text-headline-md lg:text-headline-lg text-light-on-surface tabular-nums whitespace-nowrap">{formatRupiahShort(expenseTotal)}</p>
+        <p class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant tabular-nums">{formatRupiah(expenseTotal)} · biaya operasional</p>
+      </article>
+
+      <article class="h-full liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-md flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
+        <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="glass-chip glass-chip--primary w-6 h-6 lg:w-8 lg:h-8">
+              <Icon name="payments" class="text-body-md lg:text-title-md" aria-hidden="true" />
+            </span>
+            <h2 class="font-title text-label-md lg:text-title-md text-light-on-surface leading-tight">Total</h2>
+          </div>
+          <span class="glass-badge">Pembelian + Biaya</span>
+        </header>
+        <p class="font-headline text-headline-md lg:text-headline-lg text-light-secondary tabular-nums whitespace-nowrap">{formatRupiahShort(grandTotal)}</p>
+        <p class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant tabular-nums">{formatRupiah(grandTotal)} · total pengeluaran</p>
+        <footer class="hidden lg:flex flex-wrap gap-gutter-sm pt-gutter-sm border-t border-white/70">
+          <button type="button" data-open-purchase class="glass-button"><Icon name="add_shopping_cart" class="text-title-md" />Tambah Pembelian</button>
+          <button type="button" data-open-expense class="glass-button--secondary"><Icon name="receipt_long" class="text-title-md" />Biaya</button>
+        </footer>
+      </article>
+    </section>
+
+    <section class="liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-xs lg:gap-gutter-md">
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm text-light-on-surface-variant tracking-wider uppercase">Toko</span>
+          <h2 class="font-title text-title-md lg:text-title-lg text-light-on-surface">Daftar Pembelian</h2>
+        </div>
+        <span class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant tabular-nums">{purchases.rows.length} Order</span>
+      </div>
+
+      <div class="hidden md:block w-full overflow-x-auto liquid-pill rounded-lg">
+        <table class="data-table w-max min-w-full text-left border-collapse">
+          <thead>
+            <tr>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">No. Order</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Toko &amp; Item</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Via</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Payment</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Tanggal</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">Qty</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">Harga/Pcs</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">Total</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {purchases.rows.length ? purchases.rows.map((row) => (
+              <tr class="hover:bg-white/50 transition-colors duration-state-change">
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md font-body text-mono-md">{String(row.po_no)}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md"><span class="block max-w-[320px] truncate font-body text-body-md text-light-on-surface" title={String([row.supplier, row.items_desc].filter(Boolean).join(' · ') ?? '')}>{[row.supplier, row.items_desc].filter(Boolean).join(' · ') || '–'}</span></td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md font-label text-label-md text-light-on-surface-variant">{viaLabel(row.purchase_via)}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md font-label text-label-md text-light-on-surface-variant">{paymentLabel(row.payment_via)}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md font-body text-body-md text-light-on-surface-variant">{formatDateShort(String(row.purchase_date))}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md text-right font-body text-mono-md">{Number(row.qty)}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md text-right font-body text-mono-md">{formatRupiah(pricePerUnit(row))}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md text-right font-body text-mono-md">{formatRupiah(Number(row.total))}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md">
+                  <button type="button" data-purchase-id={String(row.id)} class="px-gutter-sm py-gutter-xs liquid-pill rounded-full font-label text-label-md">Ubah</button>
+                </td>
+              </tr>
+            )) : (
+              <tr><td colspan="9" class="whitespace-nowrap px-gutter-md py-gutter-xl text-center font-body text-body-md text-light-on-surface-variant">Belum ada pembelian. Catat order pertama.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="md:hidden flex flex-col gap-gutter-sm">
+        {purchases.rows.length ? purchases.rows.map((row) => (
+          <article class="liquid-glass rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-mono-sm text-light-on-surface tabular-nums truncate">{String(row.po_no)}</span>
+              <span class="glass-badge glass-badge--neutral">{viaLabel(row.purchase_via)}</span>
+            </div>
+            <div class="flex flex-col gap-gutter-sm">
+              <p class="font-body text-body-md text-light-on-surface truncate" title={String([row.supplier, row.items_desc].filter(Boolean).join(' · ') ?? '')}>{[row.supplier, row.items_desc].filter(Boolean).join(' · ') || '–'}</p>
+              <p class="font-label text-label-sm text-light-on-surface-variant">{paymentLabel(row.payment_via)} · {formatDateShort(String(row.purchase_date))} · {Number(row.qty)} qty</p>
+            </div>
+            <div class="pt-gutter-xs border-t border-white/70 flex items-end justify-between gap-gutter-sm">
+              <div class="flex flex-row gap-gutter-md min-w-0">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Harga/Pcs</span>
+                  <span class="font-body text-mono-sm text-light-on-surface tabular-nums truncate">{formatRupiah(pricePerUnit(row))}</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Total</span>
+                  <span class="font-body text-mono-sm text-light-on-surface tabular-nums truncate">{formatRupiah(Number(row.total))}</span>
+                </div>
+              </div>
+              <button type="button" data-purchase-id={String(row.id)} class="px-gutter-sm py-gutter-xs liquid-pill rounded-full font-label text-label-md">Ubah</button>
+            </div>
+          </article>
+        )) : (
+          <p class="liquid-pill rounded-md p-gutter-md text-center font-body text-body-md text-light-on-surface-variant">Belum ada pembelian. Catat order pertama.</p>
+        )}
+      </div>
+    </section>
+
+    <section class="liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-xs lg:gap-gutter-md">
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm text-light-on-surface-variant tracking-wider uppercase">Operasional</span>
+          <h2 class="font-title text-title-md lg:text-title-lg text-light-on-surface">Biaya Operasional {period}</h2>
+        </div>
+        <button type="button" data-open-expense class="hidden lg:inline-flex glass-button--secondary"><Icon name="add" class="text-title-md" />Catat Biaya</button>
+      </div>
+      <div class="hidden md:block w-full overflow-x-auto liquid-pill rounded-lg">
+        <table class="data-table w-max min-w-full text-left border-collapse">
+          <thead>
+            <tr><th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Tanggal</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Kategori</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Keterangan</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">Nominal</th><th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Aksi</th></tr>
+          </thead>
+          <tbody>
+            {expenses.length ? expenses.map((expense) => (
+              <tr class="hover:bg-white/50 transition-colors duration-state-change">
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm font-body text-body-md">{formatDateShort(String(expense.date))}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md">{String(expense.category)}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm font-body text-body-md">{String(expense.description || '–')}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-body text-mono-md">{formatRupiah(Number(expense.amount))}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-sm">
+                  <button type="button" data-expense-id={String(expense.id)} class="px-gutter-sm py-gutter-xs liquid-pill rounded-full font-label text-label-md">Ubah</button>
+                </td>
+              </tr>
+            )) : (
+              <tr><td colspan="5" class="whitespace-nowrap px-gutter-md py-gutter-lg text-center font-body text-body-md text-light-on-surface-variant">Belum ada biaya operasional pada periode ini.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="md:hidden flex flex-col gap-gutter-sm">
+        {expenses.length ? expenses.map((expense) => (
+          <article class="liquid-glass rounded-md p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col min-w-0">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="font-label text-label-sm text-light-primary shrink-0">{String(expense.category)}</span>
+                <span class="font-body text-label-sm text-light-on-surface-variant">{formatDateShort(String(expense.date))}</span>
+              </div>
+              <span class="font-body text-body-md text-light-on-surface truncate" title={String(expense.description || '')}>{String(expense.description || '–')}</span>
+            </div>
+            <div class="flex flex-col items-end gap-gutter-xs shrink-0">
+              <span class="font-body text-mono-sm text-light-on-surface tabular-nums">{formatRupiah(Number(expense.amount))}</span>
+              <button type="button" data-expense-id={String(expense.id)} class="px-gutter-sm py-gutter-xs liquid-pill rounded-full font-label text-label-md">Ubah</button>
+            </div>
+          </article>
+        )) : (
+          <p class="liquid-pill rounded-md p-gutter-md text-center font-body text-body-md text-light-on-surface-variant">Belum ada biaya operasional pada periode ini.</p>
+        )}
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<PurchaseModal />
+<ExpenseModal />

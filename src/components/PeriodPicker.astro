@@ -1,0 +1,44 @@
+---
+import { periodLabel } from '../lib/date';
+
+interface Props {
+  period: string;
+  periods: string[];
+  label?: string;
+}
+const { period, periods, label = 'Pilih periode' } = Astro.props;
+---
+
+<form method="get" class="shrink-0" data-period-form>
+  <label for="periode-select" class="sr-only">{label}</label>
+  <select
+    id="periode-select"
+    name="period"
+    class="field glass-select font-label text-label-md pr-gutter-xl"
+  >
+    {periods.map((p) => (
+      <option value={p} selected={p === period}>{periodLabel(p)}</option>
+    ))}
+  </select>
+</form>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('[data-period-form]').forEach((form) => {
+    form.querySelector('select')?.addEventListener('change', () => form.requestSubmit());
+
+    // Bawa query lain (tab, q, page) supaya ganti periode tidak mereset filter.
+    form.addEventListener('submit', () => {
+      form.querySelectorAll<HTMLInputElement>('input[data-period-preserve]').forEach((input) => input.remove());
+      const params = new URL(window.location.href).searchParams;
+      params.delete('period');
+      params.forEach((value, key) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = value;
+        input.dataset.periodPreserve = 'true';
+        form.appendChild(input);
+      });
+    });
+  });
+</script>

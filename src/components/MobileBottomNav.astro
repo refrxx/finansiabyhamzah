@@ -1,0 +1,36 @@
+---
+import Icon from './Icon.astro';
+interface Props {
+  active: 'ringkasan' | 'penjualan' | 'pembelian' | 'hpp' | 'gaji' | 'laba-rugi';
+  period: string;
+}
+const { active, period } = Astro.props;
+
+const items = [
+  { key: 'ringkasan', label: 'Dashboard', href: `/ringkasan?period=${period}`, icon: 'home' },
+  { key: 'penjualan', label: 'Penjualan', href: `/penjualan?period=${period}`, icon: 'storefront' },
+  { key: 'pembelian', label: 'Pembelian', href: `/pembelian?period=${period}`, icon: 'inventory_2' },
+  { key: 'gaji', label: 'Gaji', href: `/gaji-karyawan?period=${period}`, icon: 'payments' },
+  { key: 'laba-rugi', label: 'Laba Rugi', href: `/laba-rugi?period=${period}`, icon: 'monitoring' },
+] as const;
+
+const navClass = (key: (typeof items)[number]['key']) => [
+  'flex flex-col items-center justify-center gap-0.5 py-gutter-xs rounded-md transition-colors duration-state-change',
+  active === key ? 'text-light-primary' : 'text-light-on-surface-variant hover:text-light-primary',
+];
+---
+
+<nav aria-label="Navigasi utama mobile" class="bottom-nav-glass lg:hidden fixed bottom-0 left-0 right-0 z-30 w-full">
+  <div class="grid grid-cols-5 items-end gap-gutter-xs px-gutter-sm pt-gutter-xs pb-gutter-sm">
+    {items.map((item) => (
+      <a
+        href={item.href}
+        aria-current={active === item.key ? 'page' : undefined}
+        class:list={navClass(item.key)}
+      >
+        <Icon name={item.icon} class="text-title-lg" aria-hidden="true" stroke-width={active === item.key ? 2.5 : 2} />
+        <span class="font-label text-label-sm whitespace-nowrap">{item.label}</span>
+      </a>
+    ))}
+  </div>
+</nav>
