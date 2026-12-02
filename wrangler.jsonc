@@ -1,0 +1,23 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "hamzah-finance",
+	"main": "@astrojs/cloudflare/entrypoints/server",
+	"compatibility_date": "2026-11-26",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "hamzah_finance",
+			"database_id": "387e56e2-e630-4a2d-b44e-22bdf3c30980",
+			"migrations_dir": "migrations"
+		},
+		{
+			"binding": "hamzah_finance",
+			"database_name": "hamzah_finance",
+			"database_id": "387e56e2-e630-4a2d-b44e-22bdf3c30980",
+			"remote": true
+		}
+	]
+}

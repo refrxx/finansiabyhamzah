@@ -1,0 +1,35 @@
+{
+  "name": "hamzah-finance",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler types && astro dev",
+    "build": "wrangler types && astro build",
+    "preview": "wrangler types && astro preview",
+    "typecheck": "wrangler types && astro check",
+    "test": "tsx --test tests/*.test.ts",
+    "migrate:local": "wrangler d1 migrations apply hamzah_finance --local",
+    "migrate:remote": "wrangler d1 migrations apply hamzah_finance --remote",
+    "seed:demo": "wrangler d1 execute hamzah_finance --local --file=scripts/seed-demo.sql",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.4.9",
+    "@lucide/astro": "^1.84.0",
+    "@tailwindcss/vite": "^4.1.18",
+    "astro": "^7.4.0",
+    "drizzle-orm": "^0.45.1",
+    "gsap": "^3.15.1",
+    "tailwindcss": "^4.1.18",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^24.10.9",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.168.0"
+  }
+}
