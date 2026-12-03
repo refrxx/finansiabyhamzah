@@ -175,6 +175,43 @@ export const payrollItems = sqliteTable('payroll_items', {
   headcount: integer('headcount').notNull().default(1),
 }, (table) => [uniqueIndex('uq_payroll_item').on(table.runId, table.employeeId)]);
 
+export const notas = sqliteTable('notas', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  notaNo: text('nota_no').notNull().unique(),
+  customerName: text('customer_name').notNull().default(''),
+  whatsapp: text('whatsapp').notNull().default(''),
+  address: text('address').notNull().default(''),
+  orderDate: text('order_date').notNull().default(''),
+  issuedDate: text('issued_date').notNull().default(''),
+  courier: text('courier').notNull().default(''),
+  paymentMethod: text('payment_method').notNull().default(''),
+  bankName: text('bank_name').notNull().default(''),
+  bankAccount: text('bank_account').notNull().default(''),
+  shipping: integer('shipping').notNull().default(0),
+  deposit: integer('deposit').notNull().default(0),
+  note: text('note').notNull().default(''),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+}, (table) => [
+  index('idx_notas_updated_at').on(table.updatedAt),
+]);
+
+export const notaItems = sqliteTable('nota_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  notaId: integer('nota_id').notNull().references(() => notas.id, { onDelete: 'cascade' }),
+  sortOrder: integer('sort_order').notNull().default(0),
+  name: text('name').notNull().default(''),
+  variant: text('variant').notNull().default(''),
+  qty: integer('qty').notNull().default(1),
+  unit: text('unit').notNull().default('pcs'),
+  price: integer('price').notNull().default(0),
+  discount: integer('discount').notNull().default(0),
+}, (table) => [
+  index('idx_nota_items_nota_id').on(table.notaId),
+]);
+
 export type SalesOrder = typeof salesOrders.$inferSelect;
 export type Purchase = typeof purchases.$inferSelect;
 export type Employee = typeof employees.$inferSelect;
+export type Nota = typeof notas.$inferSelect;
+export type NotaItem = typeof notaItems.$inferSelect;

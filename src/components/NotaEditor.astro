@@ -1,0 +1,953 @@
+---
+import Icon from './Icon.astro';
+import { todayISO } from '../lib/date';
+
+interface NotaItemData {
+  name: string;
+  variant: string;
+  qty: number;
+  unit: string;
+  price: number;
+  discount: number;
+}
+
+interface NotaData {
+  id: number;
+  notaNo: string;
+  customerName: string;
+  whatsapp: string;
+  address: string;
+  orderDate: string;
+  issuedDate: string;
+  courier: string;
+  paymentMethod: string;
+  bankName: string;
+  bankAccount: string;
+  shipping: number;
+  deposit: number;
+  note: string;
+  items: NotaItemData[];
+}
+
+interface Props {
+  nota?: NotaData | null;
+}
+
+const { nota = null } = Astro.props;
+const isEdit = !!nota;
+
+const today = todayISO();
+const [y, m] = today.split('-');
+const defaultNotaNo = nota?.notaNo ?? `NP-${y}${m}-0001`;
+const defaultIssuedDate = nota?.issuedDate ?? new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+}).format(new Date(`${today}T00:00:00`));
+
+const initial = {
+  id: nota?.id ?? null,
+  notaNo: nota?.notaNo ?? defaultNotaNo,
+  customerName: nota?.customerName ?? '',
+  whatsapp: nota?.whatsapp ?? '',
+  address: nota?.address ?? '',
+  orderDate: nota?.orderDate ?? defaultIssuedDate,
+  issuedDate: nota?.issuedDate ?? defaultIssuedDate,
+  courier: nota?.courier ?? '',
+  paymentMethod: nota?.paymentMethod ?? 'Transfer BSI',
+  bankName: nota?.bankName ?? 'Bank Syariah Indonesia (BSI)',
+  bankAccount: nota?.bankAccount ?? '7215815115',
+  shipping: nota?.shipping ?? 0,
+  deposit: nota?.deposit ?? 0,
+  note: nota?.note ?? '',
+  items: nota?.items ?? [],
+};
+const initialJson = JSON.stringify(initial).replace(/</g, '\\u003c');
+---
+
+<div id="nota-page" class="nota-typography flex flex-col gap-gutter-md" data-nota-id={initial.id ?? ''} data-initial={initialJson}>
+
+    <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+      <a href="/nota" class="glass-button--secondary glass-button--compact inline-flex items-center gap-gutter-xs">
+        <Icon name="arrow_back" class="text-title-md" aria-hidden="true" />
+        <span>Riwayat Nota</span>
+      </a>
+      <div class="flex items-center gap-gutter-sm">
+        {isEdit && <span class="glass-badge glass-badge--neutral font-medium">Edit #{initial.notaNo}</span>}
+      </div>
+    </div>
+    <div id="nota-status" class="hidden liquid-glass rounded-lg p-gutter-md border border-light-outline-variant/50 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <span id="nota-status-ok" class="shrink-0 text-light-secondary"><Icon name="check_circle" class="text-title-lg" aria-hidden="true" /></span>
+        <span id="nota-status-err" class="hidden shrink-0 text-light-error"><Icon name="info" class="text-title-lg" aria-hidden="true" /></span>
+        <p id="nota-status-text" class="text-body-md text-light-on-surface">Nota siap.</p>
+      </div>
+      <button id="nota-status-close" type="button" class="glass-button--secondary glass-button--compact shrink-0">Tutup</button>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-md items-start">
+      <!-- KOLOM KIRI: FORM INPUT -->
+      <div class="xl:col-span-6 flex flex-col gap-gutter-md">
+        <!-- 1. INFORMASI PESANAN & PEMESAN -->
+        <section class="liquid-glass rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant/50">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="text-label-sm font-semibold text-light-on-surface-variant tracking-wider uppercase">Informasi Pesanan</span>
+              <h2 class="nota-heading text-title-lg text-light-on-surface">Data Pemesan &amp; Pengiriman</h2>
+            </div>
+            <label class="flex flex-col gap-gutter-xs min-w-[180px]">
+              <span class="text-label-sm font-medium text-light-on-surface-variant">No. Nota</span>
+              <input id="nota-no" class="field font-medium tabular-nums" value={initial.notaNo} maxlength="80" />
+            </label>
+          </header>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Nama Pemesan / Lembaga</span>
+              <input id="nota-customer" class="field" placeholder="Contoh: Iis Nurhayati" value={initial.customerName} />
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">No. WhatsApp</span>
+              <input id="nota-whatsapp" class="field tabular-nums" placeholder="08xxxxxxxxxx" value={initial.whatsapp} />
+            </label>
+            <label class="sm:col-span-2 flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Alamat Pengiriman</span>
+              <textarea id="nota-address" rows="2" class="field resize-y" placeholder="Alamat lengkap beserta kelurahan, kecamatan, kota & kode pos">{initial.address}</textarea>
+            </label>
+
+            <!-- 4 Kolom Meta -->
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Tanggal Pesan</span>
+              <input id="nota-order-date" class="field" value={initial.orderDate} placeholder="4 Desember 2026" />
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Diterbitkan</span>
+              <input id="nota-issued-date" class="field" value={initial.issuedDate} placeholder="3 Desember 2026" />
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Kurir</span>
+              <input id="nota-courier" class="field" placeholder="Contoh: Lion Parcel / JNE Cargo" value={initial.courier} />
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Metode Bayar</span>
+              <input id="nota-payment-method" class="field" value={initial.paymentMethod} placeholder="Contoh: Transfer BSI" />
+            </label>
+
+            <!-- Info Rekening -->
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Nama Bank</span>
+              <input id="nota-bank-name" class="field" value={initial.bankName} />
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">No. Rekening</span>
+              <input id="nota-bank-account" class="field tabular-nums" value={initial.bankAccount} />
+            </label>
+          </div>
+        </section>
+
+        <!-- 2. TAMBAH ITEM NOTA -->
+        <section class="liquid-glass rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-col gap-gutter-xs pb-gutter-sm border-b border-light-outline-variant/50">
+            <span class="text-label-sm font-semibold text-light-on-surface-variant tracking-wider uppercase">Item</span>
+            <h2 class="nota-heading text-title-lg text-light-on-surface">Tambah Item Nota</h2>
+            <p class="text-body-md text-light-on-surface-variant">Isi produk, qty, harga satuan, dan diskon item. Klik tambah untuk masuk ke tabel nota.</p>
+          </header>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-md">
+            <label class="sm:col-span-7 flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Nama Produk</span>
+              <input id="item-name" class="field" placeholder="Contoh: Al Quran Hafalan 8 Blok QPP A4" />
+            </label>
+            <label class="sm:col-span-5 flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Varian / Catatan</span>
+              <input id="item-variant" class="field" placeholder="Contoh: Tanpa Latin" />
+            </label>
+            <label class="sm:col-span-3 flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Qty</span>
+              <input id="item-qty" type="number" min="1" value="1" class="field tabular-nums" />
+            </label>
+            <label class="sm:col-span-3 flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Satuan</span>
+              <select id="item-unit" class="field">
+                <option value="pcs">pcs</option>
+                <option value="koli">koli</option>
+                <option value="paket">paket</option>
+                <option value="box">box</option>
+              </select>
+            </label>
+            <label class="sm:col-span-6 flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Harga Satuan (Rp)</span>
+              <input id="item-price" type="number" min="0" value="0" class="field tabular-nums" />
+            </label>
+            <label class="sm:col-span-12 flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Diskon Item (Rp)</span>
+              <input id="item-discount" type="number" min="0" value="0" class="field tabular-nums" />
+            </label>
+          </div>
+
+          <footer class="pt-gutter-md border-t border-light-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="text-label-md font-medium text-light-on-surface-variant">Jumlah item:</span>
+              <span id="item-subtotal" class="nota-heading text-title-lg text-light-primary tabular-nums">Rp 0</span>
+            </div>
+            <div class="flex items-center justify-end gap-gutter-sm">
+              <button id="item-reset" type="button" class="glass-button--danger">Reset</button>
+              <button id="item-add" type="button" class="glass-button">
+                <Icon name="add" class="text-title-md" aria-hidden="true" />
+                <span>Tambahkan ke Nota</span>
+              </button>
+            </div>
+          </footer>
+        </section>
+
+        <!-- 3. DAFTAR ITEM & BIAYA TAMBAHAN / DP -->
+        <section class="liquid-glass rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="nota-heading text-title-lg text-light-on-surface">Daftar Item &amp; Rincian Tagihan</h2>
+            <span id="item-count" class="glass-badge glass-badge--neutral font-medium">0 Item</span>
+          </header>
+
+          <div id="items-empty" class="rounded-md border border-dashed border-light-outline-variant/70 bg-light-surface-container-low/40 p-gutter-lg text-center">
+            <p class="text-body-md text-light-on-surface-variant">Belum ada item. Tambah item dulu, lalu cek pratinjau &amp; ekspor JPG A4.</p>
+          </div>
+          <div id="items-list" class="flex flex-col divide-y divide-light-outline-variant/40"></div>
+
+          <!-- Pengaturan Ongkir, DP, & Catatan Nota -->
+          <div class="pt-gutter-md border-t border-light-outline-variant/60 grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Biaya Kirim / Packing (Rp)</span>
+              <input id="nota-shipping" type="number" min="0" value={String(initial.shipping)} class="field tabular-nums" />
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Uang Muka / DP (Rp)</span>
+              <input id="nota-dp" type="number" min="0" value={String(initial.deposit)} class="field tabular-nums" />
+            </label>
+            <label class="sm:col-span-2 flex flex-col gap-gutter-xs">
+              <span class="text-label-md font-medium text-light-on-surface">Catatan Nota (opsional)</span>
+              <textarea id="nota-note" rows="2" class="field resize-y" placeholder="Contoh: DP 50% dari total pesanan. Pelunasan sebelum barang dikirim.">{initial.note}</textarea>
+            </label>
+          </div>
+
+          <div class="pt-gutter-md border-t border-light-outline-variant/60 flex items-center justify-between gap-gutter-sm">
+            <span class="nota-heading text-title-md text-light-on-surface">Total Pesanan</span>
+            <span id="nota-total" class="nota-heading text-headline-md text-light-primary tabular-nums">Rp 0</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- KOLOM KANAN: PRATINJAU NOTA A4 -->
+      <aside class="xl:col-span-6 liquid-glass rounded-lg p-gutter-lg flex flex-col gap-gutter-md xl:sticky xl:top-24">
+        <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant/40">
+          <div class="flex items-center gap-gutter-xs">
+            <Icon name="picture_as_pdf" class="text-title-md text-light-primary" aria-hidden="true" />
+            <span class="nota-heading text-label-md text-light-on-surface">Pratinjau Nota · A4 Portrait</span>
+          </div>
+          <span class="glass-badge glass-badge--neutral font-medium">Live Preview</span>
+        </div>
+
+        <!-- Kertas A4 -->
+        <div id="nota-preview-wrapper" class="nota-sheet-wrapper rounded-md border border-light-outline-variant/60 bg-[#dfe5ee] p-3 sm:p-4">
+          <div id="nota-preview-stage" class="nota-preview-stage">
+          <div id="nota-sheet" class="nota-sheet bg-white text-[#14213d] relative overflow-hidden rounded-sm shadow-md">
+            <div aria-hidden="true" class="absolute inset-x-0 top-0 h-[7px] bg-[#1A5FB4]"></div>
+            <!-- Header -->
+            <div class="flex flex-wrap justify-between items-start gap-4">
+              <div class="flex flex-col items-start gap-1">
+                <img src="/hamzahquran.png" alt="Hamzah Quran" class="h-6 w-auto object-contain block" loading="eager" decoding="async" />
+                <div class="text-[11px] text-[#667085] leading-snug">
+                  <p class="m-0 font-bold">Penerbit dan Grosir Al Quran Custom Nama</p>
+                  <p class="m-0">Jl. Murjaya RT 04/05 Jurangmangu Barat, Pondok Aren,<br>Tangerang Selatan, Banten 15223</p>
+                  <p class="m-0">0851 5506 0816 - www.hamzahquran.com</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <b class="nota-heading block text-[17px] font-bold tracking-[0.08em] text-[#1A5FB4]">NOTA PESANAN</b>
+                <span class="block text-[11px] text-[#667085]">No. Nota</span>
+                <em id="preview-no" class="nota-heading not-italic font-semibold text-xs tabular-nums text-[#14213d]">{initial.notaNo}</em>
+              </div>
+            </div>
+
+            <!-- Grid 4 Meta -->
+            <div class="grid grid-cols-4 gap-px bg-[#e4e9f0] border border-[#e4e9f0] rounded-[10px] overflow-hidden my-5">
+              <div class="bg-[#eef4fb] px-3 py-2">
+                <span class="nota-lb">Tanggal Pesan</span>
+                <span id="preview-order-date" class="text-xs font-medium">{initial.orderDate}</span>
+              </div>
+              <div class="bg-[#eef4fb] px-3 py-2">
+                <span class="nota-lb">Kurir</span>
+                <span id="preview-courier" class="text-xs font-medium">{initial.courier || '-'}</span>
+              </div>
+              <div class="bg-[#eef4fb] px-3 py-2">
+                <span class="nota-lb">Metode Bayar</span>
+                <span id="preview-payment-method" class="text-xs font-medium">{initial.paymentMethod || '-'}</span>
+              </div>
+              <div class="bg-[#eef4fb] px-3 py-2">
+                <span class="nota-lb">Diterbitkan</span>
+                <span id="preview-issued-date" class="text-xs font-medium">{initial.issuedDate}</span>
+              </div>
+            </div>
+
+            <!-- Box Pemesan & Pembayaran -->
+            <div class="grid grid-cols-[1.5fr_1fr] gap-3 mb-4">
+              <div class="border border-[#e4e9f0] rounded-[10px] px-3.5 py-2.5">
+                <span class="nota-lb">Dipesan oleh</span>
+                <b id="preview-customer" class="nota-heading text-sm font-semibold block text-[#14213d]">{initial.customerName || '-'}</b>
+                <p id="preview-whatsapp" class="m-0 mt-0.5 text-xs text-[#344054] tabular-nums">{initial.whatsapp || '-'}</p>
+                <p id="preview-address" class="m-0 mt-0.5 text-xs text-[#344054] leading-snug">{initial.address || '-'}</p>
+              </div>
+              <div class="border border-[#e4e9f0] rounded-[10px] px-3.5 py-2.5">
+                <span class="nota-lb">Pembayaran</span>
+                <b id="preview-bank-name" class="nota-heading text-sm font-semibold block text-[#14213d]">{initial.bankName || '-'}</b>
+                <p id="preview-bank-account" class="m-0 mt-0.5 text-xs font-medium text-[#344054] tabular-nums">{initial.bankAccount || '-'}</p>
+              </div>
+            </div>
+
+            <!-- Tabel Item -->
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-xs">
+                <thead>
+                  <tr class="bg-[#1A5FB4] text-white text-[10px] font-semibold uppercase tracking-wider">
+                    <th class="py-2 px-2.5 text-left rounded-l-sm w-8">No</th>
+                    <th class="py-2 px-2.5 text-left">Deskripsi</th>
+                    <th class="py-2 px-2.5 text-center">Qty</th>
+                    <th class="py-2 px-2.5 text-right whitespace-nowrap">Harga Satuan</th>
+                    <th class="py-2 px-2.5 text-right whitespace-nowrap">Diskon</th>
+                    <th class="py-2 px-2.5 text-right whitespace-nowrap rounded-r-sm">Jumlah</th>
+                  </tr>
+                </thead>
+                <tbody id="preview-items-body">
+                  <tr>
+                    <td colspan="6" class="py-4 px-2.5 text-center text-[#667085] border-b border-[#e4e9f0]">Belum ada item pada nota.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Bagian Bawah: Catatan & Ringkasan Nominal -->
+            <div class="grid grid-cols-[1fr_245px] gap-5 mt-4 items-start">
+              <div class="bg-[#eef4fb] rounded-[10px] px-3.5 py-2.5 min-h-[76px]">
+                <span class="nota-lb">Catatan</span>
+                <p id="preview-note" class="m-0 text-xs text-[#344054] leading-relaxed">{initial.note || '-'}</p>
+              </div>
+
+              <div class="text-xs tabular-nums">
+                <div class="flex justify-between py-1 text-[#344054]">
+                  <span>Subtotal</span>
+                  <span id="preview-subtotal" class="font-medium">Rp 0</span>
+                </div>
+                <div class="flex justify-between py-1 text-[#344054]">
+                  <span>Diskon</span>
+                  <span id="preview-discount" class="font-medium">Rp 0</span>
+                </div>
+                <div class="flex justify-between py-1 text-[#344054]">
+                  <span>Biaya Kirim / Packing</span>
+                  <span id="preview-shipping" class="font-medium">Rp 0</span>
+                </div>
+                <div class="nota-heading flex justify-between items-center bg-[#1A5FB4] text-white rounded-sm px-3 py-2 my-1.5 font-bold text-[13px]">
+                  <span>Total Pesanan</span>
+                  <span id="preview-total">Rp 0</span>
+                </div>
+                <div id="preview-dp-row" class="hidden flex justify-between py-1 text-[#344054]">
+                  <span id="preview-dp-label">Uang Muka (DP)</span>
+                  <span id="preview-dp" class="font-medium">Rp 0</span>
+                </div>
+                <div id="preview-balance-row" class="hidden nota-heading flex justify-between border-t border-dashed border-[#e4e9f0] mt-1 pt-1.5 font-bold text-[#14213d]">
+                  <span>Sisa Tagihan</span>
+                  <span id="preview-balance">Rp 0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tanda Tangan & Footer -->
+            <div class="flex flex-wrap justify-between items-end gap-4 mt-7">
+              <p class="m-0 text-[11px] text-[#667085]">Terima kasih telah berbelanja di Hamzah Quran.</p>
+              <div class="text-center min-w-[140px]">
+                <span class="nota-lb !mb-0">Hormat kami,</span>
+                <i class="block h-11 border-b border-[#98a2b3] mb-1"></i>
+                <b class="nota-heading text-xs font-semibold text-[#14213d]">Hamzah Quran</b>
+              </div>
+            </div>
+
+            <div class="mt-5 pt-2.5 border-t border-[#e4e9f0] flex justify-between text-[10px] text-[#667085]">
+              <span>hamzahquran.com</span>
+              <span>Nota ini dibuat secara digital</span>
+            </div>
+          </div>
+          </div>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+          <button id="nota-reset-all" type="button" class="glass-button--danger font-medium">{isEdit ? 'Batal Ubah' : 'Reset Nota'}</button>
+          <button id="nota-save" type="button" class="glass-button font-medium">
+            <Icon name="save" class="text-title-md" aria-hidden="true" />
+            <span>{isEdit ? 'Simpan Perubahan' : 'Simpan Nota'}</span>
+          </button>
+          <button id="nota-export" type="button" class="glass-button font-medium">
+            <Icon name="download" class="text-title-md" aria-hidden="true" />
+            <span>Ekspor JPG</span>
+          </button>
+        </div>
+        <p class="text-label-sm text-light-on-surface-variant">Simpan nota ke riwayat untuk dibuka/edit lagi. Ekspor JPG dibuat dari pratinjau nota.</p>
+      </aside>
+    </div>
+  </div>
+<style>
+  .nota-typography {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  .nota-heading {
+    font-family: 'Parkinsans', 'DM Sans', system-ui, sans-serif;
+  }
+
+  .nota-sheet {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    padding: 34px 32px 24px;
+    box-sizing: border-box;
+    width: 210mm;
+    min-width: 210mm;
+    max-width: 210mm;
+    height: 297mm;
+  }
+
+  .nota-preview-stage {
+    position: relative;
+    width: 100%;
+    margin-inline: auto;
+    overflow: hidden;
+  }
+
+  .nota-preview-stage > .nota-sheet {
+    transform-origin: top left;
+  }
+
+  .nota-lb {
+    display: block;
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #667085;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+
+</style>
+
+<script>
+  import { toJpeg } from 'html-to-image';
+
+  const A4_PORTRAIT = {
+    cssWidth: 793.7,
+    cssHeight: 1122.52,
+    printWidth: 2480,
+    printHeight: 3508,
+    dpi: 300,
+    padding: '34px 32px 24px',
+  } as const;
+
+  function setJpegDpi(dataUrl: string, dpi: number): string {
+    const [prefix, base64] = dataUrl.split(',');
+    if (!base64 || !prefix.startsWith('data:image/jpeg')) return dataUrl;
+
+    const binary = atob(base64);
+    let bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return dataUrl;
+
+    const density = Math.min(0xffff, Math.max(1, Math.round(dpi)));
+    let offset = 2;
+    let patched = false;
+
+    while (offset + 4 <= bytes.length) {
+      if (bytes[offset] !== 0xff) break;
+      const marker = bytes[offset + 1];
+      if (marker === 0xda) break;
+      const length = (bytes[offset + 2] << 8) | bytes[offset + 3];
+      if (length < 2) break;
+      const end = offset + 2 + length;
+      if (end > bytes.length) break;
+
+      if (marker === 0xe0 && length >= 16) {
+        const id = offset + 4;
+        if (
+          bytes[id] === 0x4a && bytes[id + 1] === 0x46 && bytes[id + 2] === 0x49 &&
+          bytes[id + 3] === 0x46 && bytes[id + 4] === 0x00
+        ) {
+          const units = offset + 11;
+          bytes[units] = 1;
+          bytes[units + 1] = (density >> 8) & 0xff;
+          bytes[units + 2] = density & 0xff;
+          bytes[units + 3] = (density >> 8) & 0xff;
+          bytes[units + 4] = density & 0xff;
+          patched = true;
+          break;
+        }
+      }
+      offset = end;
+    }
+
+    if (!patched) {
+      const app0 = new Uint8Array([
+        0xff, 0xe0, 0x00, 0x10,
+        0x4a, 0x46, 0x49, 0x46, 0x00,
+        0x01, 0x01, 0x01,
+        (density >> 8) & 0xff, density & 0xff,
+        (density >> 8) & 0xff, density & 0xff,
+        0x00, 0x00,
+      ]);
+      const merged = new Uint8Array(bytes.length + app0.length);
+      merged.set(bytes.subarray(0, 2), 0);
+      merged.set(app0, 2);
+      merged.set(bytes.subarray(2), 2 + app0.length);
+      bytes = merged;
+    }
+
+    let encoded = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      encoded += String.fromCharCode(...Array.from(bytes.subarray(i, i + chunkSize)));
+    }
+    return `${prefix},${btoa(encoded)}`;
+  }
+
+  type NotaItem = {
+    name: string;
+    variant: string;
+    qty: number;
+    unit: string;
+    price: number;
+    discount: number;
+  };
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as unknown as T | null;
+  const fmtRp = (n: number) => 'Rp ' + Math.max(0, Math.trunc(n)).toLocaleString('id-ID');
+  const esc = (s: string) =>
+    s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
+  const num = (id: string) => Math.max(0, Math.trunc(Number(($<HTMLInputElement>(id)?.value) || 0)));
+  const str = (id: string) => ($<HTMLInputElement | HTMLTextAreaElement>(id)?.value || '').trim();
+
+  function fitNotaPreview() {
+    const wrapper = $('nota-preview-wrapper');
+    const stage = $('nota-preview-stage');
+    const sheet = $('nota-sheet');
+    if (!wrapper || !stage || !sheet) return;
+
+    const style = getComputedStyle(wrapper);
+    const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
+    const paddingRight = Number.parseFloat(style.paddingRight) || 0;
+    const available = wrapper.clientWidth - paddingLeft - paddingRight;
+    if (available <= 0) return;
+
+    const scale = Math.min(1, available / A4_PORTRAIT.cssWidth);
+    stage.style.width = `${A4_PORTRAIT.cssWidth * scale}px`;
+    stage.style.height = `${A4_PORTRAIT.cssHeight * scale}px`;
+    sheet.style.transform = `scale(${scale})`;
+  }
+
+  const page = $('nota-page');
+  const initialData = (() => {
+    try { return JSON.parse(page?.dataset.initial || '{}'); } catch { return {}; }
+  })();
+  let notaId: number | null = typeof initialData.id === 'number' ? initialData.id : null;
+  const items: NotaItem[] = Array.isArray(initialData.items) ? initialData.items.map((it: any) => ({
+    name: String(it?.name || ''),
+    variant: String(it?.variant || ''),
+    qty: Math.max(1, Math.trunc(Number(it?.qty) || 1)),
+    unit: String(it?.unit || 'pcs'),
+    price: Math.max(0, Math.trunc(Number(it?.price) || 0)),
+    discount: Math.max(0, Math.trunc(Number(it?.discount) || 0)),
+  })) : [];
+  const statusBox = $('nota-status');
+  const statusOk = $('nota-status-ok');
+  const statusErr = $('nota-status-err');
+  const statusText = $('nota-status-text');
+
+  function setStatus(kind: 'ok' | 'error', msg: string) {
+    if (!statusBox || !statusText) return;
+    statusBox.classList.remove('hidden');
+    statusText.textContent = msg;
+    statusOk?.classList.toggle('hidden', kind !== 'ok');
+    statusErr?.classList.toggle('hidden', kind !== 'error');
+  }
+
+  function itemGross(item: NotaItem) {
+    return item.qty * item.price;
+  }
+
+  function itemNet(item: NotaItem) {
+    return Math.max(0, itemGross(item) - item.discount);
+  }
+
+  function formSubtotal() {
+    return Math.max(0, num('item-qty') * num('item-price') - num('item-discount'));
+  }
+
+  function syncItemFormSubtotal() {
+    const el = $('item-subtotal');
+    if (el) el.textContent = fmtRp(formSubtotal());
+  }
+
+  function syncSummaryTotals() {
+    const grossSubtotal = items.reduce((sum, it) => sum + itemGross(it), 0);
+    const totalDiscount = items.reduce((sum, it) => sum + Math.min(itemGross(it), it.discount), 0);
+    const shipping = num('nota-shipping');
+    const grandTotal = Math.max(0, grossSubtotal - totalDiscount + shipping);
+    const dp = Math.min(grandTotal, num('nota-dp'));
+    const balance = Math.max(0, grandTotal - dp);
+
+    const notaTotalEl = $('nota-total');
+    if (notaTotalEl) notaTotalEl.textContent = fmtRp(grandTotal);
+
+    const set = (id: string, val: string) => {
+      const el = $(id);
+      if (el) el.textContent = val;
+    };
+
+    set('preview-subtotal', fmtRp(grossSubtotal));
+    set('preview-discount', totalDiscount > 0 ? `− ${fmtRp(totalDiscount)}` : 'Rp 0');
+    set('preview-shipping', fmtRp(shipping));
+    set('preview-total', fmtRp(grandTotal));
+
+    const dpRow = $('preview-dp-row');
+    const balanceRow = $('preview-balance-row');
+    if (dp > 0 && grandTotal > 0) {
+      const pct = Math.round((dp / grandTotal) * 100);
+      set('preview-dp-label', `Uang Muka (DP ${pct}%)`);
+      set('preview-dp', fmtRp(dp));
+      set('preview-balance', fmtRp(balance));
+      dpRow?.classList.remove('hidden');
+      balanceRow?.classList.remove('hidden');
+    } else {
+      dpRow?.classList.add('hidden');
+      balanceRow?.classList.add('hidden');
+    }
+  }
+
+  function syncPreviewMeta() {
+    const set = (id: string, value: string, fallback = '-') => {
+      const el = $(id);
+      if (el) el.textContent = value || fallback;
+    };
+    set('preview-no', str('nota-no'), 'NP-');
+    set('preview-order-date', str('nota-order-date'));
+    set('preview-issued-date', str('nota-issued-date'));
+    set('preview-courier', str('nota-courier'));
+    set('preview-payment-method', str('nota-payment-method'));
+    set('preview-customer', str('nota-customer'));
+    set('preview-whatsapp', str('nota-whatsapp'));
+    set('preview-address', str('nota-address'));
+    set('preview-bank-name', str('nota-bank-name'));
+    set('preview-bank-account', str('nota-bank-account'));
+    set('preview-note', str('nota-note'));
+  }
+
+  function renderItems() {
+    const list = $('items-list');
+    const empty = $('items-empty');
+    const previewBody = $('preview-items-body');
+    const count = $('item-count');
+
+    if (count) count.textContent = `${items.length} Item`;
+    if (empty) empty.classList.toggle('hidden', items.length > 0);
+
+    if (list) {
+      list.innerHTML = items
+        .map(
+          (it, idx) => `
+        <div class="py-gutter-sm flex items-start justify-between gap-gutter-md">
+          <div class="flex flex-col min-w-0">
+            <span class="nota-heading font-semibold text-title-md text-light-on-surface truncate">${esc(it.name)}</span>
+            <span class="text-label-md text-light-on-surface-variant tabular-nums">
+              ${it.qty} ${esc(it.unit)} × ${fmtRp(it.price)}${it.discount > 0 ? ` · Diskon ${fmtRp(it.discount)}` : ''}${it.variant ? ' · ' + esc(it.variant) : ''}
+            </span>
+          </div>
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <span class="nota-heading font-semibold text-mono-md text-light-on-surface tabular-nums">${fmtRp(itemNet(it))}</span>
+            <button type="button" data-remove-item="${idx}" class="glass-button--danger glass-button--compact" aria-label="Hapus item">Hapus</button>
+          </div>
+        </div>
+      `
+        )
+        .join('');
+    }
+
+    if (previewBody) {
+      previewBody.innerHTML =
+        items.length === 0
+          ? '<tr><td colspan="6" class="py-4 px-2.5 text-center text-[#667085] border-b border-[#e4e9f0]">Belum ada item pada nota.</td></tr>'
+          : items
+              .map(
+                (it, idx) => `
+          <tr class="border-b border-[#e4e9f0] align-top">
+            <td class="py-2.5 px-2.5">${idx + 1}</td>
+            <td class="py-2.5 px-2.5">
+              <b class="font-semibold text-[#14213d]">${esc(it.name)}</b>
+              ${it.variant ? `<small class="block text-[#667085] mt-0.5">Varian: ${esc(it.variant)}</small>` : ''}
+            </td>
+            <td class="py-2.5 px-2.5 text-center whitespace-nowrap tabular-nums">${it.qty} ${esc(it.unit)}</td>
+            <td class="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">${fmtRp(it.price)}</td>
+            <td class="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">${it.discount > 0 ? `− ${fmtRp(it.discount)}` : 'Rp 0'}</td>
+            <td class="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums"><b class="font-semibold text-[#14213d]">${fmtRp(itemNet(it))}</b></td>
+          </tr>
+        `
+              )
+              .join('');
+    }
+
+    syncSummaryTotals();
+  }
+
+  function resetItemForm() {
+    ['item-name', 'item-variant'].forEach((id) => {
+      const el = $<HTMLInputElement>(id);
+      if (el) el.value = '';
+    });
+    const qty = $<HTMLInputElement>('item-qty');
+    if (qty) qty.value = '1';
+    ['item-price', 'item-discount'].forEach((id) => {
+      const el = $<HTMLInputElement>(id);
+      if (el) el.value = '0';
+    });
+    const unit = $('item-unit') as HTMLSelectElement | null;
+    if (unit) unit.value = 'pcs';
+    syncItemFormSubtotal();
+  }
+
+  function collectPayload() {
+    return {
+      notaNo: str('nota-no'),
+      customerName: str('nota-customer'),
+      whatsapp: str('nota-whatsapp'),
+      address: str('nota-address'),
+      orderDate: str('nota-order-date'),
+      issuedDate: str('nota-issued-date'),
+      courier: str('nota-courier'),
+      paymentMethod: str('nota-payment-method'),
+      bankName: str('nota-bank-name'),
+      bankAccount: str('nota-bank-account'),
+      shipping: num('nota-shipping'),
+      deposit: num('nota-dp'),
+      note: str('nota-note'),
+      items: items.map((it) => ({ ...it })),
+    };
+  }
+
+  async function saveNota() {
+    if (items.length === 0) {
+      setStatus('error', 'Tambah minimal 1 item sebelum menyimpan nota.');
+      return;
+    }
+    const btn = $<HTMLButtonElement>('nota-save');
+    if (btn) { btn.disabled = true; btn.classList.add('opacity-70'); }
+    try {
+      const payload = collectPayload();
+      const url = notaId ? `/api/notas/${notaId}` : '/api/notas';
+      const method = notaId ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data as any)?.error || 'Gagal menyimpan nota.');
+      const newId = Number((data as any)?.id || notaId);
+      if (!notaId && Number.isFinite(newId) && newId > 0) {
+        window.location.href = `/nota/${newId}?saved=1`;
+        return;
+      }
+      notaId = Number.isFinite(newId) && newId > 0 ? newId : notaId;
+      setStatus('ok', `Nota #${payload.notaNo} berhasil disimpan.`);
+    } catch (err) {
+      setStatus('error', err instanceof Error ? err.message : 'Gagal menyimpan nota.');
+    } finally {
+      if (btn) { btn.disabled = false; btn.classList.remove('opacity-70'); }
+    }
+  }
+
+  async function exportJpg() {
+    if (items.length === 0) {
+      setStatus('error', 'Tambah minimal 1 item sebelum ekspor JPG.');
+      return;
+    }
+
+    const btn = $<HTMLButtonElement>('nota-export');
+    const sheet = $('nota-sheet');
+    if (!sheet) {
+      setStatus('error', 'Pratinjau nota tidak ditemukan.');
+      return;
+    }
+
+    const safeNo = (str('nota-no') || 'nota').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'nota';
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+    }
+
+    try {
+      if (document.fonts?.ready) await document.fonts.ready;
+      const dataUrl = await toJpeg(sheet, {
+        quality: 0.95,
+        width: A4_PORTRAIT.cssWidth,
+        height: A4_PORTRAIT.cssHeight,
+        canvasWidth: A4_PORTRAIT.printWidth,
+        canvasHeight: A4_PORTRAIT.printHeight,
+        pixelRatio: 1,
+        backgroundColor: '#ffffff',
+        cacheBust: true,
+        style: {
+          width: `${A4_PORTRAIT.cssWidth}px`,
+          minWidth: `${A4_PORTRAIT.cssWidth}px`,
+          maxWidth: `${A4_PORTRAIT.cssWidth}px`,
+          height: `${A4_PORTRAIT.cssHeight}px`,
+          padding: A4_PORTRAIT.padding,
+          boxSizing: 'border-box',
+          transform: 'none',
+        },
+      });
+      const jpgUrl = setJpegDpi(dataUrl, A4_PORTRAIT.dpi);
+      const a = document.createElement('a');
+      a.href = jpgUrl;
+      a.download = `nota-${safeNo}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setStatus('ok', `JPG A4 portrait nota #${str('nota-no') || safeNo} berhasil diunduh.`);
+    } catch (err) {
+      setStatus('error', err instanceof Error ? err.message : 'Gagal membuat JPG.');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      }
+    }
+  }
+
+  ['item-qty', 'item-price', 'item-discount'].forEach((id) => $(id)?.addEventListener('input', syncItemFormSubtotal));
+  ['nota-shipping', 'nota-dp'].forEach((id) => $(id)?.addEventListener('input', syncSummaryTotals));
+  [
+    'nota-no',
+    'nota-customer',
+    'nota-whatsapp',
+    'nota-address',
+    'nota-order-date',
+    'nota-issued-date',
+    'nota-courier',
+    'nota-payment-method',
+    'nota-bank-name',
+    'nota-bank-account',
+    'nota-note',
+  ].forEach((id) => $(id)?.addEventListener('input', syncPreviewMeta));
+
+  $('item-add')?.addEventListener('click', () => {
+    const name = str('item-name');
+    if (!name) {
+      setStatus('error', 'Nama produk wajib diisi.');
+      $('item-name')?.focus();
+      return;
+    }
+    const item: NotaItem = {
+      name,
+      variant: str('item-variant'),
+      qty: Math.max(1, num('item-qty') || 1),
+      unit: (($('item-unit') as HTMLSelectElement | null)?.value || 'pcs').trim(),
+      price: num('item-price'),
+      discount: num('item-discount'),
+    };
+    items.push(item);
+    renderItems();
+    resetItemForm();
+    setStatus('ok', `Item "${name}" ditambahkan.`);
+  });
+
+  $('item-reset')?.addEventListener('click', resetItemForm);
+
+  $('items-list')?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-remove-item]');
+    if (!btn) return;
+    const idx = Number(btn.dataset.removeItem);
+    if (Number.isFinite(idx) && idx >= 0 && idx < items.length) {
+      const [removed] = items.splice(idx, 1);
+      renderItems();
+      setStatus('ok', `Item "${removed.name}" dihapus.`);
+    }
+  });
+
+  function applyData(data: any) {
+    const setVal = (id: string, val: any) => {
+      const el = $(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+      if (el) el.value = String(val ?? '');
+    };
+    setVal('nota-no', data.notaNo || '');
+    setVal('nota-customer', data.customerName || '');
+    setVal('nota-whatsapp', data.whatsapp || '');
+    setVal('nota-address', data.address || '');
+    setVal('nota-order-date', data.orderDate || '');
+    setVal('nota-issued-date', data.issuedDate || '');
+    setVal('nota-courier', data.courier || '');
+    setVal('nota-payment-method', data.paymentMethod || 'Transfer BSI');
+    setVal('nota-bank-name', data.bankName || 'Bank Syariah Indonesia (BSI)');
+    setVal('nota-bank-account', data.bankAccount || '7215815115');
+    setVal('nota-shipping', data.shipping ?? 0);
+    setVal('nota-dp', data.deposit ?? 0);
+    setVal('nota-note', data.note || '');
+    items.splice(0, items.length, ...(Array.isArray(data.items) ? data.items.map((it: any) => ({
+      name: String(it?.name || ''),
+      variant: String(it?.variant || ''),
+      qty: Math.max(1, Math.trunc(Number(it?.qty) || 1)),
+      unit: String(it?.unit || 'pcs'),
+      price: Math.max(0, Math.trunc(Number(it?.price) || 0)),
+      discount: Math.max(0, Math.trunc(Number(it?.discount) || 0)),
+    })) : []));
+    resetItemForm();
+    syncPreviewMeta();
+    renderItems();
+  }
+
+  $('nota-reset-all')?.addEventListener('click', () => {
+    if (notaId && initialData && initialData.id) {
+      applyData(initialData);
+      setStatus('ok', 'Perubahan dibatalkan, data nota dikembalikan.');
+      return;
+    }
+    items.splice(0, items.length);
+    ['nota-customer', 'nota-whatsapp', 'nota-address', 'nota-courier', 'nota-note'].forEach((id) => {
+      const el = $<HTMLInputElement | HTMLTextAreaElement>(id);
+      if (el) el.value = '';
+    });
+    ['nota-shipping', 'nota-dp'].forEach((id) => {
+      const el = $<HTMLInputElement>(id);
+      if (el) el.value = '0';
+    });
+    const payMethod = $<HTMLInputElement>('nota-payment-method');
+    if (payMethod) payMethod.value = 'Transfer BSI';
+    const bankName = $<HTMLInputElement>('nota-bank-name');
+    if (bankName) bankName.value = 'Bank Syariah Indonesia (BSI)';
+    const bankAcc = $<HTMLInputElement>('nota-bank-account');
+    if (bankAcc) bankAcc.value = '7215815115';
+    resetItemForm();
+    syncPreviewMeta();
+    renderItems();
+    setStatus('ok', 'Nota direset.');
+  });
+
+  $('nota-save')?.addEventListener('click', saveNota);
+  $('nota-export')?.addEventListener('click', exportJpg);
+  $('nota-status-close')?.addEventListener('click', () => statusBox?.classList.add('hidden'));
+
+  syncItemFormSubtotal();
+  syncPreviewMeta();
+  renderItems();
+  fitNotaPreview();
+  if ('ResizeObserver' in window) {
+    const wrapper = $('nota-preview-wrapper');
+    if (wrapper) new ResizeObserver(fitNotaPreview).observe(wrapper);
+  }
+  window.addEventListener('resize', fitNotaPreview);
+  if (new URLSearchParams(window.location.search).get('saved') === '1') {
+    setStatus('ok', 'Nota berhasil disimpan.');
+    history.replaceState({}, '', window.location.pathname);
+  }
+</script>

@@ -1,0 +1,61 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import NotaEditor from '../../components/NotaEditor.astro';
+import { getPeriods, getNotaDetail } from '../../lib/queries';
+import { PERIOD_COOKIE, periodCookieOptions, resolvePeriod } from '../../lib/period';
+
+export const prerender = false;
+
+const id = Number(Astro.params.id);
+if (!Number.isInteger(id) || id <= 0) {
+  return Astro.redirect('/nota');
+}
+
+const periods = await getPeriods();
+const requestedPeriod = Astro.url.searchParams.get('period');
+const period = resolvePeriod(requestedPeriod, Astro.cookies.get(PERIOD_COOKIE)?.value, periods);
+if (requestedPeriod === period) {
+  Astro.cookies.set(PERIOD_COOKIE, period, periodCookieOptions(Astro.url));
+}
+
+const detail = await getNotaDetail(id);
+if (!detail) {
+  return Astro.redirect('/nota');
+}
+
+const nota = {
+  id: detail.nota.id,
+  notaNo: detail.nota.notaNo,
+  customerName: detail.nota.customerName,
+  whatsapp: detail.nota.whatsapp,
+  address: detail.nota.address,
+  orderDate: detail.nota.orderDate,
+  issuedDate: detail.nota.issuedDate,
+  courier: detail.nota.courier,
+  paymentMethod: detail.nota.paymentMethod,
+  bankName: detail.nota.bankName,
+  bankAccount: detail.nota.bankAccount,
+  shipping: detail.nota.shipping,
+  deposit: detail.nota.deposit,
+  note: detail.nota.note,
+  items: detail.items.map((it) => ({
+    name: it.name,
+    variant: it.variant,
+    qty: it.qty,
+    unit: it.unit,
+    price: it.price,
+    discount: it.discount,
+  })),
+};
+---
+
+<Layout
+  title={`Nota ${detail.nota.notaNo}`}
+  subtitle="Edit nota tersimpan, simpan perubahan, atau ekspor JPG."
+  period={period}
+  periods={periods}
+  active="nota"
+  accent="Nota"
+>
+  <NotaEditor nota={nota} />
+</Layout>

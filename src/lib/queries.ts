@@ -663,3 +663,69 @@ export async function insertWithDerivedFee(
   const adminFee = feeIsFinal ? values.adminFee : await estimateFee(values.channel, gross);
   await db.insert(schema.salesOrders).values({ ...values, adminFee, feeIsFinal });
 }
+
+export type NotaListRow = {
+  id: number;
+  notaNo: string;
+  customerName: string;
+  orderDate: string;
+  issuedDate: string;
+  total: number;
+  deposit: number;
+  balance: number;
+  itemCount: number;
+  updatedAt: string;
+  createdAt: string;
+};
+
+export async function getNotasList(): Promise<NotaListRow[]> {
+  const rows = await getDb().all<Row>(sql`
+    SELECT
+      n.id,
+      n.nota_no,
+      n.customer_name,
+      n.order_date,
+      n.issued_date,
+      n.shipping,
+      n.deposit,
+      n.updated_at,
+      n.created_at,
+      COALESCE(COUNT(i.id), 0) AS item_count,
+      COALESCE(SUM(i.qty * i.price), 0) AS subtotal,
+      COALESCE(SUM(MIN(i.qty * i.price, i.discount)), 0) AS discount
+    FROM notas n
+    LEFT JOIN nota_items i ON i.nota_id = n.id
+    GROUP BY n.id
+    ORDER BY n.updated_at DESC, n.id DESC
+  `);
+  return rows.map((r) => {
+    const subtotal = num(r.subtotal);
+    const discount = num(r.discount);
+    const shipping = num(r.shipping);
+    const total = Math.max(0, subtotal - discount + shipping);
+    const deposit = Math.min(total, num(r.deposit));
+    return {
+      id: num(r.id),
+      notaNo: str(r.nota_no),
+      customerName: str(r.customer_name),
+      orderDate: str(r.order_date),
+      issuedDate: str(r.issued_date),
+      total,
+      deposit,
+      balance: Math.max(0, total - deposit),
+      itemCount: num(r.item_count),
+      updatedAt: str(r.updated_at),
+      createdAt: str(r.created_at),
+    };
+  });
+}
+
+export async function getNotaDetail(id: number) {
+  const db = getDb();
+  const [nota] = await db.select().from(schema.notas).where(eq(schema.notas.id, id)).limit(1);
+  if (!nota) return null;
+  const items = await db.select().from(schema.notaItems)
+    .where(eq(schema.notaItems.notaId, id))
+    .orderBy(schema.notaItems.sortOrder, schema.notaItems.id);
+  return { nota, items };
+}

@@ -14,7 +14,7 @@ interface Props {
   subtitle: string;
   period: string;
   periods: string[];
-  active: 'ringkasan' | 'penjualan' | 'pembelian' | 'hpp' | 'gaji' | 'laba-rugi';
+  active: 'ringkasan' | 'penjualan' | 'pembelian' | 'hpp' | 'gaji' | 'laba-rugi' | 'nota';
   kicker?: string;
   accent?: string;
 }
@@ -24,6 +24,7 @@ const { title, subtitle, period, periods, active, kicker, accent } = Astro.props
 const nav = [
   { key: 'ringkasan', label: 'Ringkasan', href: `/ringkasan?period=${period}`, icon: 'home' },
   { key: 'penjualan', label: 'Penjualan', href: `/penjualan?period=${period}`, icon: 'storefront' },
+  { key: 'nota', label: 'Nota Pesanan', href: `/nota?period=${period}`, icon: 'receipt_long' },
   { key: 'pembelian', label: 'Pembelian', href: `/pembelian?period=${period}`, icon: 'inventory_2' },
   { key: 'hpp', label: 'Master HPP', href: `/hpp?period=${period}`, icon: 'stylus_note' },
   { key: 'gaji', label: 'Gaji Karyawan', href: `/gaji-karyawan?period=${period}`, icon: 'payments' },
@@ -32,8 +33,8 @@ const nav = [
 
 const groups: { label: string; items: typeof nav[number][] }[] = [
   { label: 'Utama', items: [nav[0]] },
-  { label: 'Transaksi', items: [nav[1], nav[2], nav[3], nav[4]] },
-  { label: 'Laporan', items: [nav[5]] },
+  { label: 'Transaksi', items: [nav[1], nav[2], nav[3], nav[4], nav[5]] },
+  { label: 'Laporan', items: [nav[6]] },
 ];
 
 const navLabel = nav.find((item) => item.key === active)?.label ?? title;

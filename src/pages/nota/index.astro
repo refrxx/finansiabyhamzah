@@ -1,0 +1,131 @@
+---
+import Icon from '../../components/Icon.astro';
+import Layout from '../../layouts/Layout.astro';
+import { getPeriods, getNotasList } from '../../lib/queries';
+import { formatRupiah } from '../../lib/money';
+import { PERIOD_COOKIE, periodCookieOptions, resolvePeriod } from '../../lib/period';
+
+export const prerender = false;
+
+const periods = await getPeriods();
+const requestedPeriod = Astro.url.searchParams.get('period');
+const period = resolvePeriod(requestedPeriod, Astro.cookies.get(PERIOD_COOKIE)?.value, periods);
+if (requestedPeriod === period) {
+  Astro.cookies.set(PERIOD_COOKIE, period, periodCookieOptions(Astro.url));
+}
+
+const rows = await getNotasList();
+---
+
+<Layout
+  title="Nota Pesanan"
+  subtitle="Riwayat nota pesanan tersimpan. Buka, duplikat, atau buat nota baru."
+  period={period}
+  periods={periods}
+  active="nota"
+  accent="Nota"
+>
+  <div slot="actions" class="flex flex-wrap items-center gap-gutter-sm">
+    <a href="/nota/baru" class="glass-button">
+      <Icon name="add" class="text-title-md" aria-hidden="true" />
+      <span class="whitespace-nowrap">Buat Nota Baru</span>
+    </a>
+  </div>
+
+  <div class="flex flex-col gap-gutter-sm lg:gap-gutter-lg">
+    <section class="liquid-glass rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm lg:gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-xs lg:gap-gutter-md">
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm text-light-on-surface-variant tracking-wider uppercase">Riwayat</span>
+          <h2 class="font-title text-title-md lg:text-title-lg text-light-on-surface">Daftar Nota Tersimpan</h2>
+        </div>
+        <span class="font-body text-label-sm lg:text-body-md text-light-on-surface-variant tabular-nums">{rows.length} nota</span>
+      </div>
+
+      <div class="hidden md:block w-full overflow-x-auto liquid-pill rounded-lg">
+        <table class="data-table w-max min-w-full text-left border-collapse">
+          <thead>
+            <tr>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">No. Nota</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Pemesan</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Tanggal</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">Item</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm text-right font-label text-label-md text-light-on-surface-variant">Total</th>
+              <th class="whitespace-nowrap px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface-variant">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length ? rows.map((row) => (
+              <tr class="hover:bg-white/50 transition-colors duration-state-change" data-nota-row={String(row.id)}>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md font-body text-mono-md">{row.notaNo}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md"><span class="block max-w-[260px] truncate font-body text-body-md text-light-on-surface" title={row.customerName}>{row.customerName || '–'}</span></td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md font-body text-body-md text-light-on-surface-variant">{row.orderDate || row.issuedDate || '–'}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md text-right font-body text-mono-md">{row.itemCount}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md text-right font-body text-mono-md">{formatRupiah(row.total)}</td>
+                <td class="whitespace-nowrap px-gutter-md py-gutter-md">
+                  <div class="flex items-center gap-gutter-xs">
+                    <a href={`/nota/${row.id}`} class="px-gutter-sm py-gutter-xs liquid-pill rounded-full font-label text-label-md text-light-primary">Buka</a>
+                    <a href={`/nota/baru?from=${row.id}`} class="px-gutter-sm py-gutter-xs liquid-pill rounded-full font-label text-label-md">Duplikat</a>
+                    <button type="button" data-delete-nota={String(row.id)} data-nota-no={row.notaNo} class="px-gutter-sm py-gutter-xs rounded-full font-label text-label-md text-light-error bg-light-error-container/70 hover:bg-light-error-container border border-light-error/20">Hapus</button>
+                  </div>
+                </td>
+              </tr>
+            )) : (
+              <tr><td colspan="6" class="whitespace-nowrap px-gutter-md py-gutter-xl text-center font-body text-body-md text-light-on-surface-variant">Belum ada nota tersimpan. <a href="/nota/baru" class="text-light-primary font-medium">Buat nota pertama</a>.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="md:hidden flex flex-col gap-gutter-sm">
+        {rows.length ? rows.map((row) => (
+          <article class="liquid-glass rounded-md p-gutter-md flex flex-col gap-gutter-sm" data-nota-row={String(row.id)}>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-mono-sm text-light-on-surface tabular-nums truncate">{row.notaNo}</span>
+              <span class="glass-badge glass-badge--neutral">{row.itemCount} item</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <p class="font-body text-body-md text-light-on-surface truncate" title={row.customerName}>{row.customerName || '–'}</p>
+              <p class="font-label text-label-sm text-light-on-surface-variant">{row.orderDate || row.issuedDate || '–'}</p>
+            </div>
+            <div class="pt-gutter-xs border-t border-white/70 flex items-end justify-between gap-gutter-sm">
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Total</span>
+                <span class="font-body text-mono-sm text-light-on-surface tabular-nums">{formatRupiah(row.total)}</span>
+              </div>
+              <div class="flex items-center gap-gutter-xs">
+                <a href={`/nota/${row.id}`} class="px-gutter-sm py-gutter-xs liquid-pill rounded-full font-label text-label-md text-light-primary">Buka</a>
+                <a href={`/nota/baru?from=${row.id}`} class="px-gutter-sm py-gutter-xs liquid-pill rounded-full font-label text-label-md">Duplikat</a>
+                <button type="button" data-delete-nota={String(row.id)} data-nota-no={row.notaNo} class="px-gutter-sm py-gutter-xs rounded-full font-label text-label-md text-light-error bg-light-error-container/70 hover:bg-light-error-container border border-light-error/20">Hapus</button>
+              </div>
+            </div>
+          </article>
+        )) : (
+          <p class="liquid-pill rounded-md p-gutter-md text-center font-body text-body-md text-light-on-surface-variant">Belum ada nota tersimpan. <a href="/nota/baru" class="text-light-primary font-medium">Buat nota pertama</a>.</p>
+        )}
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-delete-nota]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.deleteNota;
+      const no = btn.dataset.notaNo || id;
+      if (!id) return;
+      if (!confirm(`Hapus nota #${no}? Tindakan ini tidak bisa dibatalkan.`)) return;
+      btn.disabled = true;
+      try {
+        const res = await fetch(`/api/notas/${id}`, { method: 'DELETE' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error((data as any)?.error || 'Gagal menghapus nota.');
+        document.querySelectorAll(`[data-nota-row="${id}"]`).forEach((el) => el.remove());
+      } catch (err) {
+        alert(err instanceof Error ? err.message : 'Gagal menghapus nota.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+</script>

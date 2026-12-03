@@ -310,6 +310,29 @@
 
   .glass-button--secondary:hover { background: var(--color-sky-tint); }
 
+  .glass-button--danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-gutter-xs);
+    padding: var(--spacing-gutter-sm) var(--spacing-gutter-md);
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--color-light-error) 8%, white);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    border: 1px solid color-mix(in srgb, var(--color-light-error) 30%, white);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(191, 7, 21, 0.10);
+    color: var(--color-light-error);
+    font-family: var(--font-label);
+    font-size: var(--text-label-lg);
+    line-height: var(--text-label-lg--line-height);
+    letter-spacing: var(--text-label-lg--letter-spacing);
+    font-weight: 600;
+    transition: background var(--duration-state-change) var(--ease-state-change);
+  }
+
+  .glass-button--danger:hover { background: color-mix(in srgb, var(--color-light-error) 14%, white); }
+
   .glass-chip {
     width: 32px;
     height: 32px;
@@ -517,7 +540,8 @@
 .glass-button:hover { transform: translateY(-1px); }
 .glass-button:active { transform: translateY(1px); filter: brightness(1); }
 .glass-button:disabled,
-.glass-button--secondary:disabled {
+.glass-button--secondary:disabled,
+.glass-button--danger:disabled {
   opacity: 0.45;
   cursor: not-allowed;
   filter: none;
@@ -525,13 +549,18 @@
   box-shadow: none;
 }
 
-.glass-button--secondary { transition: background var(--duration-state-change) var(--ease-state-change), border-color var(--duration-state-change) var(--ease-state-change), color var(--duration-state-change) var(--ease-state-change), transform var(--duration-state-change) var(--ease-state-change); }
+.glass-button--secondary, .glass-button--danger { transition: background var(--duration-state-change) var(--ease-state-change), border-color var(--duration-state-change) var(--ease-state-change), color var(--duration-state-change) var(--ease-state-change), transform var(--duration-state-change) var(--ease-state-change); }
 .glass-button--secondary:hover {
   border-color: color-mix(in srgb, var(--color-light-primary) 36%, white);
   color: var(--color-light-primary);
   transform: translateY(-1px);
 }
-.glass-button--secondary:active { transform: translateY(1px); }
+.glass-button--danger:hover {
+  border-color: color-mix(in srgb, var(--color-light-error) 45%, white);
+  color: var(--color-light-error);
+  transform: translateY(-1px);
+}
+.glass-button--secondary:active, .glass-button--danger:active { transform: translateY(1px); }
 
 nav a[aria-current="page"] { transition: filter var(--duration-state-change) var(--ease-state-change), transform var(--duration-state-change) var(--ease-state-change); }
 nav a[aria-current="page"]:hover { filter: brightness(1.08); transform: translateY(-1px); }
@@ -578,6 +607,7 @@ button.border-light-error:active { transform: translateY(1px); }
 
 .glass-button:focus-visible,
 .glass-button--secondary:focus-visible,
+.glass-button--danger:focus-visible,
 .glass-button--nav:focus-visible,
 .glass-tabs a:focus-visible,
 nav a:focus-visible,
